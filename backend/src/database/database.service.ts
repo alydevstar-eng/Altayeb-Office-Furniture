@@ -1440,6 +1440,92 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       /* index سريع للبحث بالعملة */
       CREATE INDEX IF NOT EXISTS idx_sales_invoices_currency ON sales_invoices (currency);
       CREATE INDEX IF NOT EXISTS idx_quotations_currency     ON quotations (currency);
+
+      /* ═══════════════════════════════════════════════════════════
+         PHASE: PAYROLL, SALARIES, PENALTIES & DEDUCTIONS
+         ═══════════════════════════════════════════════════════════ */
+
+      /* الراتب الأساسي والبدلات لكل موظف */
+      ALTER TABLE employees
+        ADD COLUMN IF NOT EXISTS base_salary NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS salary_allowances NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS salary_notes TEXT,
+        ADD COLUMN IF NOT EXISTS hire_date DATE;
+
+      /* الجزاءات والخصومات والمكافآت الشهرية على الموظفين */
+      CREATE TABLE IF NOT EXISTS employee_salary_adjustments (
+        id SERIAL PRIMARY KEY,
+        adjustment_number TEXT NOT NULL UNIQUE,
+        employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL DEFAULT 'deduction',
+        category TEXT,
+        title TEXT NOT NULL,
+        amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+        adjustment_date DATE NOT NULL DEFAULT CURRENT_DATE,
+        apply_month TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        reason TEXT,
+        notes TEXT,
+        payroll_id INTEGER,
+        created_by_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_salary_adjustments_employee
+        ON employee_salary_adjustments (employee_id, apply_month);
+      CREATE INDEX IF NOT EXISTS idx_salary_adjustments_period
+        ON employee_salary_adjustments (apply_month, status);
+
+      /* مسير الرواتب الشهري لكل موظف */
+      CREATE TABLE IF NOT EXISTS employee_payrolls (
+        id SERIAL PRIMARY KEY,
+        payroll_number TEXT NOT NULL UNIQUE,
+        employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+        period TEXT NOT NULL,
+        base_salary NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        allowances NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        bonuses NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        deductions NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        advance_deduction NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        manual_bonus NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        manual_deduction NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        gross_salary NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        net_salary NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'draft',
+        treasury_account_id INTEGER REFERENCES treasury_accounts(id) ON DELETE SET NULL,
+        notes TEXT,
+        paid_at TIMESTAMPTZ,
+        approved_by_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+        created_by_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (employee_id, period)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_employee_payrolls_period
+        ON employee_payrolls (period, status);
+
+      /* تفاصيل بنود مسير الراتب (بدلات / خصومات / سلف / إضافات يدوية) */
+      CREATE TABLE IF NOT EXISTS employee_payroll_lines (
+        id SERIAL PRIMARY KEY,
+        payroll_id INTEGER NOT NULL REFERENCES employee_payrolls(id) ON DELETE CASCADE,
+        line_type TEXT NOT NULL,
+        reference_type TEXT,
+        reference_id INTEGER,
+        title TEXT NOT NULL,
+        amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        is_manual BOOLEAN NOT NULL DEFAULT FALSE
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_payroll_lines_payroll
+        ON employee_payroll_lines (payroll_id);
+
+      ALTER TABLE employee_salary_adjustments
+        ADD COLUMN IF NOT EXISTS payroll_id INTEGER;
+
+      ALTER TABLE employee_advance_repayments
+        ADD COLUMN IF NOT EXISTS payroll_id INTEGER;
     `);
   }
 

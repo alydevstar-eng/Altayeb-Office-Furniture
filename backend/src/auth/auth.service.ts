@@ -46,6 +46,10 @@ export interface AuthEmployee {
   cvUrl: string | null;
   contractUrl: string | null;
   jobLevel?: string | null;
+  baseSalary?: number;
+  salaryAllowances?: number;
+  salaryNotes?: string | null;
+  hireDate?: string | null;
 }
 
 export interface TokenPayload {

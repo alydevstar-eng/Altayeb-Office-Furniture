@@ -18,6 +18,7 @@ import { QuotationsModule } from './quotations/quotations.module';
 import { TargetsModule } from './targets/targets.module';
 import { ExchangeRateModule } from './exchange-rate/exchange-rate.module';
 import { TreasuryModule } from './treasury/treasury.module';
+import { PayrollModule } from './payroll/payroll.module';
 import { WhatsAppModule } from './whatsapp/whatsapp.module';
 import { MeetingsModule } from './meetings/meetings.module';
 
@@ -43,6 +44,7 @@ import { MeetingsModule } from './meetings/meetings.module';
     PortfolioModule,
     ExchangeRateModule,
     TreasuryModule,
+    PayrollModule,
     WhatsAppModule,
     MeetingsModule,
   ],

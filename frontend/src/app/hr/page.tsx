@@ -110,8 +110,39 @@ export default function HrHubPage() {
       icon: "➕",
       badge: "إضافة",
     },
+    {
+      href: "/hr/payroll/me",
+      title: "مرتبي وكشف حسابي",
+      description: "عرض راتبك الأساسي والبدلات والجزاءات والسلف وصافي المستحق شهريًا",
+      icon: "🧮",
+      badge: "شخصي",
+    },
     ...(isHrOrGm
       ? [
+          {
+            href: "/hr/payroll",
+            title: "المركز المالي للموظفين",
+            description:
+              "نظرة شاملة على الرواتب والجزاءات والخصومات والسلف وصافي المستحقات",
+            icon: "💰",
+            badge: "المرتبات",
+          },
+          {
+            href: "/hr/payroll/adjustments",
+            title: "الجزاءات والخصومات والمكافآت",
+            description:
+              "تسجيل الجزاءات والخصومات والمكافآت الشهرية وتحديد شهر التطبيق",
+            icon: "⚖️",
+            badge: "جزاءات",
+          },
+          {
+            href: "/hr/payroll/payrolls",
+            title: "مسير الرواتب الشهري",
+            description:
+              "توليد مسير الشهر تلقائيًا واعتماده وصرفه من الخزنة مع خصم السلف",
+            icon: "🧾",
+            badge: "مسير",
+          },
           {
             href: "/hr/evaluations",
             title: "تقييمات HR ومنحنيات الأداء",

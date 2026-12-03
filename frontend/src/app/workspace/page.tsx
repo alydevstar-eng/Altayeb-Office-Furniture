@@ -352,6 +352,14 @@ export default function WorkspacePage() {
 
   const quickLinks: QuickLinkCard[] = [];
 
+  quickLinks.push({
+    href: "/hr/payroll/me",
+    title: "مرتبي وكشف حسابي",
+    description: "عرض راتبك الأساسي والبدلات والجزاءات والسلف وصافي المستحق",
+    icon: "🧮",
+    group: "الموارد البشرية",
+  });
+
   if (
     employee.roleKey === "gm" ||
     employee.roleKey === "hr" ||
@@ -393,6 +401,27 @@ export default function WorkspacePage() {
 
   if (employee.roleKey === "hr" || employee.roleKey === "gm") {
     quickLinks.push(
+      {
+        href: "/hr/payroll",
+        title: "المركز المالي للموظفين",
+        description: "نظرة شاملة على الرواتب والجزاءات والخصومات والسلف وصافي المستحقات",
+        icon: "💰",
+        group: "الموارد البشرية",
+      },
+      {
+        href: "/hr/payroll/adjustments",
+        title: "الجزاءات والخصومات والمكافآت",
+        description: "تسجيل الجزاءات والخصومات والمكافآت الشهرية وتحديد شهر التطبيق",
+        icon: "⚖️",
+        group: "الموارد البشرية",
+      },
+      {
+        href: "/hr/payroll/payrolls",
+        title: "مسير الرواتب الشهري",
+        description: "توليد مسير الشهر تلقائيًا واعتماده وصرفه من الخزنة مع خصم السلف",
+        icon: "🧾",
+        group: "الموارد البشرية",
+      },
       {
         href: "/hr/evaluations",
         title: "تقييمات HR ومنحنيات الأداء",

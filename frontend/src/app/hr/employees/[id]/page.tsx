@@ -231,6 +231,14 @@ function EmployeeViewContent() {
               💸 تسجيل سلفة
             </Link>
           )}
+          {currentUser?.roleKey === "gm" || currentUser?.roleKey === "hr" ? (
+            <Link
+              href={`/hr/payroll/employees/${target.id}`}
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition"
+            >
+              💰 كشف الراتب
+            </Link>
+          ) : null}
           <button
             type="button"
             onClick={() => window.print()}
@@ -346,6 +354,62 @@ function EmployeeViewContent() {
             </div>
           </div>
         </div>
+
+        {target.baseSalary !== undefined && (
+          <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-50 to-sky-50 dark:from-emerald-950/30 dark:to-sky-950/20 border border-emerald-200 dark:border-emerald-900 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                💰 بيانات الراتب والبدلات
+              </h3>
+              <Link
+                href={`/hr/payroll/employees/${target.id}`}
+                className="text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:underline"
+              >
+                عرض كشف الحساب المالي ←
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+                <div className="text-slate-500 dark:text-slate-400">
+                  الراتب الأساسي
+                </div>
+                <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
+                  {(target.baseSalary ?? 0).toLocaleString("en-US")} ج.م
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+                <div className="text-slate-500 dark:text-slate-400">البدلات</div>
+                <div className="text-lg font-black text-sky-600 dark:text-sky-400 mt-0.5">
+                  {(target.salaryAllowances ?? 0).toLocaleString("en-US")} ج.م
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+                <div className="text-slate-500 dark:text-slate-400">
+                  الإجمالي قبل الخصم
+                </div>
+                <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 mt-0.5">
+                  {(
+                    (target.baseSalary ?? 0) + (target.salaryAllowances ?? 0)
+                  ).toLocaleString("en-US")}{" "}
+                  ج.م
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+                <div className="text-slate-500 dark:text-slate-400">
+                  تاريخ التعيين
+                </div>
+                <div className="text-sm font-bold text-slate-900 dark:text-white mt-1">
+                  {target.hireDate || "غير مسجل"}
+                </div>
+              </div>
+            </div>
+            {target.salaryNotes && (
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                ملاحظات: {target.salaryNotes}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3">

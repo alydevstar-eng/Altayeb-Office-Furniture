@@ -122,8 +122,107 @@ export interface Employee {
   avatarUrl?: string | null;
   cvUrl?: string | null;
   contractUrl?: string | null;
+  jobLevel?: string | null;
+  baseSalary?: number;
+  salaryAllowances?: number;
+  salaryNotes?: string | null;
+  hireDate?: string | null;
   invoicesCount?: number;
   invoicesTotal?: number;
+}
+
+export type SalaryAdjustmentKind = "bonus" | "deduction" | "penalty";
+export type SalaryAdjustmentStatus = "pending" | "applied" | "cancelled";
+
+export interface SalaryAdjustment {
+  id: number;
+  adjustmentNumber: string;
+  employeeId: number;
+  employeeName: string;
+  employeeCode: string | null;
+  department: string | null;
+  kind: SalaryAdjustmentKind;
+  kindLabel: string;
+  category: string | null;
+  title: string;
+  amount: number;
+  adjustmentDate: string;
+  applyMonth: string;
+  status: SalaryAdjustmentStatus;
+  reason: string | null;
+  notes: string | null;
+  payrollId: number | null;
+  createdByName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PayrollStatus = "draft" | "paid" | "cancelled";
+
+export interface PayrollLine {
+  id: number;
+  lineType: string;
+  referenceType: string | null;
+  referenceId: number | null;
+  title: string;
+  amount: number;
+  isManual: boolean;
+}
+
+export interface PayrollRecord {
+  id: number;
+  payrollNumber: string;
+  employeeId: number;
+  employeeName: string;
+  employeeCode: string | null;
+  department: string | null;
+  period: string;
+  baseSalary: number;
+  allowances: number;
+  bonuses: number;
+  adjustmentBonuses: number;
+  deductions: number;
+  adjustmentDeductions: number;
+  advanceDeduction: number;
+  manualBonus: number;
+  manualDeduction: number;
+  grossSalary: number;
+  netSalary: number;
+  totalDeductions: number;
+  status: PayrollStatus;
+  treasuryAccountId: number | null;
+  treasuryName: string | null;
+  notes: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  lines?: PayrollLine[];
+}
+
+export interface PayrollOverviewItem {
+  employeeId: number;
+  employeeCode: string | null;
+  fullName: string;
+  role: string;
+  roleKey: RoleKey;
+  department: string;
+  avatarUrl: string | null;
+  hireDate: string | null;
+  baseSalary: number;
+  allowances: number;
+  bonuses: number;
+  deductions: number;
+  adjustmentCount: number;
+  advancesOutstanding: number;
+  advancesCount: number;
+  advanceDeduction: number;
+  netSalary: number;
+  totalDeductions: number;
+  payrollId: number | null;
+  payrollNumber: string | null;
+  payrollStatus: PayrollStatus | null;
+  treasuryName: string | null;
+  paidAt: string | null;
 }
 
 export interface HealthResponse {

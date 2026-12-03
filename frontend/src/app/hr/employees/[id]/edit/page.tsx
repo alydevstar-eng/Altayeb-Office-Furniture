@@ -56,6 +56,10 @@ function EmployeeEditContent() {
   const [showroomId, setShowroomId] = useState<string>("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [baseSalary, setBaseSalary] = useState("");
+  const [salaryAllowances, setSalaryAllowances] = useState("");
+  const [salaryNotes, setSalaryNotes] = useState("");
+  const [hireDate, setHireDate] = useState("");
 
   const [existingAvatarUrl, setExistingAvatarUrl] = useState<string | null>(null);
   const [existingCvUrl, setExistingCvUrl] = useState<string | null>(null);
@@ -70,6 +74,8 @@ function EmployeeEditContent() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+
+  const isSalaryEditor = currentRoleKey === "gm" || currentRoleKey === "hr";
 
   const newAvatarPreviewUrl = useMemo(
     () => (avatarFile ? URL.createObjectURL(avatarFile) : null),
@@ -147,6 +153,12 @@ function EmployeeEditContent() {
         setShowroomId(emp.showroomId ? String(emp.showroomId) : "");
         setPhone(emp.phone ?? "");
         setEmail(emp.email ?? "");
+        setBaseSalary(emp.baseSalary !== undefined ? String(emp.baseSalary) : "");
+        setSalaryAllowances(
+          emp.salaryAllowances !== undefined ? String(emp.salaryAllowances) : ""
+        );
+        setSalaryNotes(emp.salaryNotes ?? "");
+        setHireDate(emp.hireDate ?? "");
         setExistingAvatarUrl(emp.avatarUrl ?? null);
         setExistingCvUrl(emp.cvUrl ?? null);
         setExistingContractUrl(emp.contractUrl ?? null);
@@ -199,6 +211,14 @@ function EmployeeEditContent() {
           ...(cv ? { cvUrl: cv.url, cvPublicId: cv.public_id } : {}),
           ...(contract
             ? { contractUrl: contract.url, contractPublicId: contract.public_id }
+            : {}),
+          ...(isSalaryEditor
+            ? {
+                baseSalary: Number(baseSalary || 0),
+                salaryAllowances: Number(salaryAllowances || 0),
+                salaryNotes: salaryNotes.trim() || undefined,
+                hireDate: hireDate || null,
+              }
             : {}),
         }),
       });
@@ -369,6 +389,81 @@ function EmployeeEditContent() {
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm"
             />
           </div>
+
+          {isSalaryEditor && (
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  💰 بيانات الراتب والبدلات
+                </h2>
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold">
+                  تظهر للمدير العام والموارد البشرية فقط
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    الراتب الأساسي (ج.م)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={baseSalary}
+                    onChange={(e) => setBaseSalary(e.target.value)}
+                    placeholder="0"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    البدلات الشهرية (ج.م)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={salaryAllowances}
+                    onChange={(e) => setSalaryAllowances(e.target.value)}
+                    placeholder="0"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    تاريخ التعيين
+                  </label>
+                  <input
+                    type="date"
+                    value={hireDate}
+                    onChange={(e) => setHireDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    ملاحظات الراتب
+                  </label>
+                  <input
+                    type="text"
+                    value={salaryNotes}
+                    onChange={(e) => setSalaryNotes(e.target.value)}
+                    placeholder="مثال: راتب ثابت + بدل مواصلات"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-200 flex items-center justify-between">
+                <span className="font-bold">إجمالي الراتب قبل الخصومات</span>
+                <span className="font-black text-base">
+                  {(
+                    Number(baseSalary || 0) + Number(salaryAllowances || 0)
+                  ).toLocaleString("en-US")}{" "}
+                  ج.م
+                </span>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
             <FileDropzone

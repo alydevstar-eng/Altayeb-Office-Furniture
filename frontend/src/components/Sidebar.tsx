@@ -46,6 +46,7 @@ function buildNav(employee: Employee): NavNode[] {
   const nodes: NavNode[] = [
     { href: "/workspace", label: "مساحة العمل", icon: "🏠" },
     { href: "/meetings", label: "الاجتماعات والتعاون", icon: "🎥" },
+    { href: "/hr/payroll/me", label: "مرتبي وكشف حسابي", icon: "🧮" },
   ];
 
   /* CRM */
@@ -125,6 +126,9 @@ function buildNav(employee: Employee): NavNode[] {
       children: [
         { href: "/hr/employees",   label: "الموظفين",              icon: "🧑‍💼" },
         ...(isHR || isGM ? [
+          { href: "/hr/payroll",            label: "المركز المالي للموظفين", icon: "💰" },
+          { href: "/hr/payroll/adjustments", label: "الجزاءات والخصومات",    icon: "⚖️" },
+          { href: "/hr/payroll/payrolls",    label: "مسير الرواتب",          icon: "🧾" },
           { href: "/hr/advances",    label: "السلفيات والسداد",      icon: "💸" },
           { href: "/hr/evaluations", label: "تقييمات الأداء",       icon: "📈" },
           { href: "/hr/interviews",  label: "المقابلات وفرص التعيين", icon: "📋" },

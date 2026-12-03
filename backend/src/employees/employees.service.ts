@@ -32,6 +32,10 @@ export interface CreateEmployeeDto {
   contractUrl?: string;
   contractPublicId?: string;
   jobLevel?: string;
+  baseSalary?: number;
+  salaryAllowances?: number;
+  salaryNotes?: string;
+  hireDate?: string | null;
   interviewCandidateId?: number;
 }
 
@@ -51,6 +55,10 @@ export interface UpdateEmployeeDto {
   contractUrl?: string;
   contractPublicId?: string;
   jobLevel?: string;
+  baseSalary?: number;
+  salaryAllowances?: number;
+  salaryNotes?: string;
+  hireDate?: string | null;
   interviewCandidateId?: number;
 }
 
@@ -73,15 +81,33 @@ interface EmployeeRow {
   contract_url: string | null;
   contract_public_id?: string | null;
   job_level?: string | null;
+  base_salary?: string | null;
+  salary_allowances?: string | null;
+  salary_notes?: string | null;
+  hire_date?: string | null;
   invoices_count?: string;
   invoices_total?: string;
 }
 
-function toAuthEmployee(row: EmployeeRow): AuthEmployee & {
+function toAuthEmployee(
+  row: EmployeeRow,
+  includeSalary = true,
+): AuthEmployee & {
   invoicesCount: number;
   invoicesTotal: number;
+  baseSalary?: number;
+  salaryAllowances?: number;
+  salaryNotes?: string | null;
+  hireDate?: string | null;
 } {
-  return {
+  const base: AuthEmployee & {
+    invoicesCount: number;
+    invoicesTotal: number;
+    baseSalary?: number;
+    salaryAllowances?: number;
+    salaryNotes?: string | null;
+    hireDate?: string | null;
+  } = {
     id: row.id,
     employeeCode: row.employee_code,
     username: row.username,
@@ -100,6 +126,13 @@ function toAuthEmployee(row: EmployeeRow): AuthEmployee & {
     invoicesCount: Number(row.invoices_count || 0),
     invoicesTotal: Number(row.invoices_total || 0),
   };
+  if (includeSalary) {
+    base.baseSalary = Number(row.base_salary || 0);
+    base.salaryAllowances = Number(row.salary_allowances || 0);
+    base.salaryNotes = row.salary_notes || null;
+    base.hireDate = row.hire_date || null;
+  }
+  return base;
 }
 
 const BASE_SELECT = `
@@ -107,12 +140,27 @@ const BASE_SELECT = `
          e.role_key, e.department, e.showroom_id, s.name AS showroom_name,
          e.phone, e.email, e.avatar_url, e.avatar_public_id,
          e.cv_url, e.cv_public_id, e.contract_url, e.contract_public_id, e.job_level,
+         e.base_salary::text, e.salary_allowances::text, e.salary_notes,
+         TO_CHAR(e.hire_date, 'YYYY-MM-DD') AS hire_date,
          (SELECT COUNT(*) FROM sales_invoices si WHERE si.employee_id = e.id AND si.status <> 'cancelled') AS invoices_count,
          (SELECT COALESCE(SUM(CASE WHEN si.currency = 'USD' THEN COALESCE(si.total_amount_egp, si.total_amount * COALESCE(si.rate_snapshot, 1)) ELSE si.total_amount END), 0) FROM sales_invoices si WHERE si.employee_id = e.id AND si.status <> 'cancelled') AS invoices_total
   FROM employees e
   LEFT JOIN showrooms s ON s.id = e.showroom_id
   LEFT JOIN job_roles r ON r.role_key = e.role_key
 `;
+
+function normalizeMoney(value: number | undefined | null): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0) return 0;
+  return Number(num.toFixed(2));
+}
+
+function normalizeDate(value: string | null | undefined): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (!value) return null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
 
 @Injectable()
 export class EmployeesService {
@@ -165,17 +213,18 @@ export class EmployeesService {
   }
 
   async findAll(requester: TokenPayload): Promise<AuthEmployee[]> {
+    const includeSalary = ['gm', 'hr'].includes(requester.roleKey);
     if (requester.roleKey === 'sales_manager') {
       const result = await this.db.query<EmployeeRow>(
         `${BASE_SELECT} WHERE e.role_key = 'sales' ORDER BY e.id ASC`,
       );
-      return result.rows.map(toAuthEmployee);
+      return result.rows.map((row) => toAuthEmployee(row, includeSalary));
     }
 
     const result = await this.db.query<EmployeeRow>(
       `${BASE_SELECT} ORDER BY e.id ASC`,
     );
-    return result.rows.map(toAuthEmployee);
+    return result.rows.map((row) => toAuthEmployee(row, includeSalary));
   }
 
   async findOne(id: number, requester: TokenPayload): Promise<AuthEmployee> {
@@ -190,7 +239,7 @@ export class EmployeesService {
     if (requester.roleKey === 'sales_manager' && row.role_key !== 'sales') {
       throw new ForbiddenException('مدير المبيعات يمكنه معاينة موظفي المبيعات فقط');
     }
-    return toAuthEmployee(row);
+    return toAuthEmployee(row, ['gm', 'hr'].includes(requester.roleKey));
   }
 
   async findEmployeeEvaluations(id: number, requester: TokenPayload) {
@@ -363,14 +412,24 @@ export class EmployeesService {
       this.resolveShowroom(dto.showroomId, dto.department),
     ]);
 
+    const canManageSalary = ['gm', 'hr'].includes(requester.roleKey);
+    const baseSalary = canManageSalary
+      ? normalizeMoney(dto.baseSalary) ?? 0
+      : 0;
+    const salaryAllowances = canManageSalary
+      ? normalizeMoney(dto.salaryAllowances) ?? 0
+      : 0;
+    const hireDate = canManageSalary ? normalizeDate(dto.hireDate) ?? null : null;
+    const salaryNotes = canManageSalary ? dto.salaryNotes?.trim() || null : null;
+
     try {
       const ins = await this.db.query<{ id: number }>(
         `INSERT INTO employees (
            username, full_name, role, role_key, department, showroom_id, phone, email,
            avatar_url, avatar_public_id, cv_url, cv_public_id, contract_url, contract_public_id,
-           job_level, password_hash
+           job_level, password_hash, base_salary, salary_allowances, salary_notes, hire_date
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::date)
          RETURNING id`,
         [
           username,
@@ -389,6 +448,10 @@ export class EmployeesService {
           dto.contractPublicId || null,
           dto.jobLevel?.trim() || null,
           hashPassword(dto.password),
+          baseSalary,
+          salaryAllowances,
+          salaryNotes,
+          hireDate,
         ],
       );
       const newId = ins.rows[0].id;
@@ -425,7 +488,7 @@ export class EmployeesService {
         `${BASE_SELECT} WHERE e.id = $1`,
         [newId],
       );
-      const createdEmp = toAuthEmployee(res.rows[0]);
+      const createdEmp = toAuthEmployee(res.rows[0], canManageSalary);
       await this.notifications.safeDispatch({
         roleKeys: ['hr', 'gm'],
         excludeActorId: requester.sub,
@@ -527,6 +590,25 @@ export class EmployeesService {
         ? dto.contractPublicId || null
         : existing.contract_public_id ?? null;
 
+    const canManageSalary = ['gm', 'hr'].includes(requester.roleKey);
+    const nextBaseSalary = canManageSalary
+      ? normalizeMoney(dto.baseSalary) ?? Number(existing.base_salary || 0)
+      : Number(existing.base_salary || 0);
+    const nextAllowances = canManageSalary
+      ? normalizeMoney(dto.salaryAllowances) ??
+        Number(existing.salary_allowances || 0)
+      : Number(existing.salary_allowances || 0);
+    const nextSalaryNotes = canManageSalary
+      ? dto.salaryNotes !== undefined
+        ? dto.salaryNotes.trim() || null
+        : existing.salary_notes ?? null
+      : existing.salary_notes ?? null;
+    const nextHireDate = canManageSalary
+      ? normalizeDate(dto.hireDate) !== undefined
+        ? normalizeDate(dto.hireDate)
+        : existing.hire_date ?? null
+      : existing.hire_date ?? null;
+
     try {
       const hasPassword = Boolean(dto.password && dto.password.trim().length > 0);
       const baseParams = [
@@ -544,6 +626,10 @@ export class EmployeesService {
         nextCvPid,
         nextContractUrl,
         nextContractPid,
+        nextBaseSalary,
+        nextAllowances,
+        nextSalaryNotes,
+        nextHireDate,
       ];
 
       if (hasPassword) {
@@ -554,8 +640,10 @@ export class EmployeesService {
                avatar_url = $9, avatar_public_id = $10,
                cv_url = $11, cv_public_id = $12,
                contract_url = $13, contract_public_id = $14,
-               password_hash = $15
-           WHERE id = $16`,
+               base_salary = $15, salary_allowances = $16, salary_notes = $17,
+               hire_date = $18::date,
+               password_hash = $19
+           WHERE id = $20`,
           [...baseParams, hashPassword(dto.password!), id],
         );
       } else {
@@ -565,8 +653,10 @@ export class EmployeesService {
                department = $5, showroom_id = $6, phone = $7, email = $8,
                avatar_url = $9, avatar_public_id = $10,
                cv_url = $11, cv_public_id = $12,
-               contract_url = $13, contract_public_id = $14
-           WHERE id = $15`,
+               contract_url = $13, contract_public_id = $14,
+               base_salary = $15, salary_allowances = $16, salary_notes = $17,
+               hire_date = $18::date
+           WHERE id = $19`,
           [...baseParams, id],
         );
       }
@@ -575,7 +665,7 @@ export class EmployeesService {
         `${BASE_SELECT} WHERE e.id = $1`,
         [id],
       );
-      return toAuthEmployee(updated.rows[0]);
+      return toAuthEmployee(updated.rows[0], canManageSalary);
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code;
       if (code === '23505') {
