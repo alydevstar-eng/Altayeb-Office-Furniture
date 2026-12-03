@@ -1,0 +1,89 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: altayeb-whatsapp-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - whatsapp_redis_data:/data
+
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: altayeb-whatsapp-waha
+    restart: unless-stopped
+    depends_on:
+      - redis
+    ports:
+      - "3005:3000"
+    environment:
+      - WAHA_API_KEY=${WAHA_API_KEY:-altayeb_waha_secret}
+      - WHATSAPP_DEFAULT_ENGINE=WEBJS
+      - WAHA_PRINT_QR=false
+      - WHATSAPP_RESTART_ALL_SESSIONS=true
+      - WHATSAPP_HOOK_URL=${PUBLIC_BACKEND_URL:-http://host.docker.internal:3001}/api/whatsapp/webhook/waha
+      - WHATSAPP_HOOK_EVENTS=session.status,message.any,call.received,call.accepted,call.rejected
+    volumes:
+      - waha_sessions_data:/app/.sessions
+
+  chatwoot_postgres:
+    image: pgvector/pgvector:pg16
+    container_name: altayeb-chatwoot-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=chatwoot
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${CHATWOOT_DB_PASS:-chatwoot_pg_pass}
+    volumes:
+      - chatwoot_pg_data:/var/lib/postgresql/data
+
+  chatwoot_web:
+    image: chatwoot/chatwoot:latest
+    container_name: altayeb-chatwoot-web
+    restart: unless-stopped
+    depends_on:
+      - redis
+      - chatwoot_postgres
+    ports:
+      - "3006:3000"
+    environment:
+      - RAILS_ENV=production
+      - SECRET_KEY_BASE=${CHATWOOT_SECRET:-altayeb_chatwoot_secret_key_base_2026}
+      - FRONTEND_URL=${CHATWOOT_API_URL:-http://localhost:3006}
+      - REDIS_URL=redis://redis:6379
+      - POSTGRES_HOST=chatwoot_postgres
+      - POSTGRES_DATABASE=chatwoot
+      - POSTGRES_USERNAME=postgres
+      - POSTGRES_PASSWORD=${CHATWOOT_DB_PASS:-chatwoot_pg_pass}
+      - SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true
+    command: sh -c "bundle exec rails db:chatwoot_prepare && bundle exec rails s -p 3000 -b 0.0.0.0"
+    volumes:
+      - chatwoot_storage:/app/storage
+
+  chatwoot_worker:
+    image: chatwoot/chatwoot:latest
+    container_name: altayeb-chatwoot-worker
+    restart: unless-stopped
+    depends_on:
+      - redis
+      - chatwoot_postgres
+    environment:
+      - RAILS_ENV=production
+      - SECRET_KEY_BASE=${CHATWOOT_SECRET:-altayeb_chatwoot_secret_key_base_2026}
+      - FRONTEND_URL=${CHATWOOT_API_URL:-http://localhost:3006}
+      - REDIS_URL=redis://redis:6379
+      - POSTGRES_HOST=chatwoot_postgres
+      - POSTGRES_DATABASE=chatwoot
+      - POSTGRES_USERNAME=postgres
+      - POSTGRES_PASSWORD=${CHATWOOT_DB_PASS:-chatwoot_pg_pass}
+      - SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true
+    command: bundle exec sidekiq -C config/sidekiq.yml
+    volumes:
+      - chatwoot_storage:/app/storage
+
+volumes:
+  whatsapp_redis_data:
+  waha_sessions_data:
+  chatwoot_pg_data:
+  chatwoot_storage:

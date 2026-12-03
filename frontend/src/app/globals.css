@@ -1,0 +1,293 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-cairo), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.5) transparent;
+}
+
+.dark * {
+  scrollbar-color: rgba(71, 85, 105, 0.7) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.55);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.8);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(71, 85, 105, 0.75);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 11, 0.65);
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(245, 158, 11, 0.35);
+  border-radius: 9999px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 11, 0.75);
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+body {
+  font-family: var(--font-cairo), system-ui, -apple-system, sans-serif;
+}
+
+img,
+video,
+svg {
+  max-width: 100%;
+}
+
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  main {
+    padding-top: 1.25rem !important;
+    padding-bottom: 2rem !important;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  aside,
+  footer.site-footer,
+  .no-print,
+  .lg\:hidden {
+    display: none !important;
+  }
+
+  html,
+  html.dark,
+  body,
+  .dark body,
+  main,
+  .dark main {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+  }
+
+  /* إجبار الوضع الفاتح عند الطباعة في جميع الصفحات حتى عند تفعيل الدارك مود */
+  .dark body *:not(.print-keep-dark):not(.print-keep-dark *):not(svg):not(svg *) {
+    background-color: transparent !important;
+    background-image: none !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+
+  .dark body table thead,
+  .dark body table thead tr,
+  .dark body table thead th {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  .printable-invoice,
+  .printable-invoice *:not(.print-keep-dark):not(.print-keep-dark *) {
+    background-color: transparent !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .printable-invoice {
+    background: #ffffff !important;
+  }
+
+  .printable-invoice .print-surface {
+    background-color: #f8fafc !important;
+  }
+
+  .printable-invoice .print-keep-dark {
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+  }
+
+  .printable-invoice .print-keep-dark th {
+    color: #ffffff !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .print-items-table thead {
+    display: table-header-group !important;
+  }
+
+  .print-items-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
+
+main {
+  animation: fadeInUp 0.25s ease-out both;
+}
+
+button,
+a {
+  transition: all 0.18s ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* ═══════════════════════════════════════════════
+   🎨 Dark Mode — color-scheme للـ native elements
+   ═══════════════════════════════════════════════ */
+.dark {
+  color-scheme: dark;
+}
+
+/* ═══════════════════════════════════════════════
+   🖨️ Print — Customers & Products lists
+   ═══════════════════════════════════════════════ */
+@media print {
+  /* إخفاء عناصر UI */
+  aside,
+  nav[aria-label="مسار التنقل"],
+  .no-print,
+  footer.site-footer,
+  button:not(.print-show),
+  [data-print="hidden"] {
+    display: none !important;
+  }
+
+  /* ورقة بيضاء */
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  /* شعار الطباعة */
+  .print-header {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  /* جداول احترافية */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  th, td {
+    border: 1px solid #e2e8f0 !important;
+    padding: 6px 10px !important;
+    font-size: 11px !important;
+  }
+
+  thead {
+    background: #f8fafc !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* تجنب قطع الصفوف */
+  tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 10mm !important;
+    animation: none !important;
+  }
+
+  /* إظهار روابط كـ نص */
+  a[href]:after {
+    content: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   ✨ Drawer Transition
+   ═══════════════════════════════════════════════ */
+.drawer-enter {
+  transform: translateX(100%);
+}
+.drawer-enter-active {
+  transform: translateX(0);
+  transition: transform 300ms ease-out;
+}
+.drawer-exit {
+  transform: translateX(0);
+}
+.drawer-exit-active {
+  transform: translateX(100%);
+  transition: transform 300ms ease-in;
+}

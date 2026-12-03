@@ -1,0 +1,187 @@
+# Jitsi Meet + Jibri (Self-Hosted) for Altayeb Enterprise Meetings & Collaboration
+# Start core video conferencing:
+#   docker compose -f docker-compose.jitsi.yml --env-file docker/jitsi/.env up -d
+# Start with Jibri recording (Linux host recommended):
+#   docker compose -f docker-compose.jitsi.yml --env-file docker/jitsi/.env --profile recording up -d
+
+name: altayeb-jitsi
+
+services:
+  jitsi-web:
+    image: jitsi/web:stable
+    container_name: altayeb-jitsi-web
+    restart: unless-stopped
+    ports:
+      - "${JITSI_HTTP_PORT:-8440}:80"
+      - "${JITSI_HTTPS_PORT:-8443}:443"
+    volumes:
+      - jitsi_web_config:/config
+      - jitsi_web_crontabs:/var/spool/cron/crontabs
+      - jitsi_transcripts:/usr/share/jitsi-meet/transcripts
+    environment:
+      - ENABLE_LETSENCRYPT=${ENABLE_LETSENCRYPT:-0}
+      - ENABLE_HTTP_REDIRECT=${ENABLE_HTTP_REDIRECT:-0}
+      - ENABLE_AUTH=${ENABLE_AUTH:-1}
+      - ENABLE_GUESTS=${ENABLE_GUESTS:-0}
+      - AUTH_TYPE=${AUTH_TYPE:-jwt}
+      - JWT_APP_ID=${JWT_APP_ID:-altayeb_meetings}
+      - JWT_APP_SECRET=${JWT_APP_SECRET:-altayeb_jitsi_dev_secret_change_in_prod}
+      - JWT_ACCEPTED_ISSUERS=${JWT_APP_ID:-altayeb_meetings}
+      - JWT_ACCEPTED_AUDIENCES=${JWT_APP_ID:-altayeb_meetings}
+      - JWT_ALLOW_EMPTY=0
+      - ENABLE_RECORDING=${ENABLE_RECORDING:-1}
+      - ENABLE_TRANSCRIPTIONS=0
+      - ENABLE_COLIBRI_WEBSOCKET=1
+      - JVB_COLIBRI_PORT=8080
+      - PUBLIC_URL=${PUBLIC_URL:-https://localhost:8443}
+      - XMPP_DOMAIN=${XMPP_DOMAIN:-meet.jitsi}
+      - XMPP_AUTH_DOMAIN=${XMPP_AUTH_DOMAIN:-auth.meet.jitsi}
+      - XMPP_BOSH_URL_BASE=http://jitsi-prosody:5280
+      - XMPP_MUC_DOMAIN=${XMPP_MUC_DOMAIN:-muc.meet.jitsi}
+      - XMPP_INTERNAL_MUC_DOMAIN=${XMPP_INTERNAL_MUC_DOMAIN:-internal-muc.meet.jitsi}
+      - XMPP_RECORDER_DOMAIN=${XMPP_RECORDER_DOMAIN:-recorder.meet.jitsi}
+      - JICOFO_AUTH_USER=focus
+      - TZ=${TZ:-Africa/Cairo}
+    networks:
+      meet.jitsi:
+
+  jitsi-prosody:
+    image: jitsi/prosody:stable
+    container_name: altayeb-jitsi-prosody
+    restart: unless-stopped
+    expose:
+      - "5222"
+      - "5347"
+      - "5280"
+    volumes:
+      - jitsi_prosody_config:/config
+      - jitsi_prosody_plugins:/prosody-plugins-custom
+    environment:
+      - ENABLE_AUTH=${ENABLE_AUTH:-1}
+      - ENABLE_GUESTS=${ENABLE_GUESTS:-0}
+      - AUTH_TYPE=${AUTH_TYPE:-jwt}
+      - JWT_APP_ID=${JWT_APP_ID:-altayeb_meetings}
+      - JWT_APP_SECRET=${JWT_APP_SECRET:-altayeb_jitsi_dev_secret_change_in_prod}
+      - JWT_ACCEPTED_ISSUERS=${JWT_APP_ID:-altayeb_meetings}
+      - JWT_ACCEPTED_AUDIENCES=${JWT_APP_ID:-altayeb_meetings}
+      - JWT_ALLOW_EMPTY=0
+      - ENABLE_RECORDING=${ENABLE_RECORDING:-1}
+      - XMPP_DOMAIN=${XMPP_DOMAIN:-meet.jitsi}
+      - XMPP_AUTH_DOMAIN=${XMPP_AUTH_DOMAIN:-auth.meet.jitsi}
+      - XMPP_MUC_DOMAIN=${XMPP_MUC_DOMAIN:-muc.meet.jitsi}
+      - XMPP_INTERNAL_MUC_DOMAIN=${XMPP_INTERNAL_MUC_DOMAIN:-internal-muc.meet.jitsi}
+      - XMPP_RECORDER_DOMAIN=${XMPP_RECORDER_DOMAIN:-recorder.meet.jitsi}
+      - JICOFO_COMPONENT_SECRET=${JICOFO_COMPONENT_SECRET:-jicofo_secret_change_me}
+      - JICOFO_AUTH_USER=focus
+      - JICOFO_AUTH_PASSWORD=${JICOFO_AUTH_PASSWORD:-jicofo_pass_change_me}
+      - JVB_AUTH_USER=jvb
+      - JVB_AUTH_PASSWORD=${JVB_AUTH_PASSWORD:-jvb_pass_change_me}
+      - JIBRI_XMPP_USER=jibri
+      - JIBRI_XMPP_PASSWORD=${JIBRI_XMPP_PASSWORD:-jibri_xmpp_pass_change_me}
+      - JIBRI_RECORDER_USER=recorder
+      - JIBRI_RECORDER_PASSWORD=${JIBRI_RECORDER_PASSWORD:-jibri_rec_pass_change_me}
+      - TZ=${TZ:-Africa/Cairo}
+    networks:
+      meet.jitsi:
+        aliases:
+          - xmpp.meet.jitsi
+
+  jitsi-jicofo:
+    image: jitsi/jicofo:stable
+    container_name: altayeb-jitsi-jicofo
+    restart: unless-stopped
+    depends_on:
+      - jitsi-prosody
+    volumes:
+      - jitsi_jicofo_config:/config
+    environment:
+      - ENABLE_AUTH=${ENABLE_AUTH:-1}
+      - AUTH_TYPE=${AUTH_TYPE:-jwt}
+      - XMPP_DOMAIN=${XMPP_DOMAIN:-meet.jitsi}
+      - XMPP_AUTH_DOMAIN=${XMPP_AUTH_DOMAIN:-auth.meet.jitsi}
+      - XMPP_INTERNAL_MUC_DOMAIN=${XMPP_INTERNAL_MUC_DOMAIN:-internal-muc.meet.jitsi}
+      - XMPP_MUC_DOMAIN=${XMPP_MUC_DOMAIN:-muc.meet.jitsi}
+      - XMPP_RECORDER_DOMAIN=${XMPP_RECORDER_DOMAIN:-recorder.meet.jitsi}
+      - XMPP_SERVER=xmpp.meet.jitsi
+      - JICOFO_COMPONENT_SECRET=${JICOFO_COMPONENT_SECRET:-jicofo_secret_change_me}
+      - JICOFO_AUTH_USER=focus
+      - JICOFO_AUTH_PASSWORD=${JICOFO_AUTH_PASSWORD:-jicofo_pass_change_me}
+      - JIBRI_BREWERY_MUC=jibribrewery
+      - JIBRI_PENDING_TIMEOUT=90
+      - TZ=${TZ:-Africa/Cairo}
+    networks:
+      meet.jitsi:
+
+  jitsi-jvb:
+    image: jitsi/jvb:stable
+    container_name: altayeb-jitsi-jvb
+    restart: unless-stopped
+    depends_on:
+      - jitsi-prosody
+    ports:
+      - "${JVB_PORT:-10000}:10000/udp"
+      - "127.0.0.1:${JVB_HTTP_PORT:-8480}:8080"
+    volumes:
+      - jitsi_jvb_config:/config
+    environment:
+      - XMPP_AUTH_DOMAIN=${XMPP_AUTH_DOMAIN:-auth.meet.jitsi}
+      - XMPP_INTERNAL_MUC_DOMAIN=${XMPP_INTERNAL_MUC_DOMAIN:-internal-muc.meet.jitsi}
+      - XMPP_SERVER=xmpp.meet.jitsi
+      - JVB_AUTH_USER=jvb
+      - JVB_AUTH_PASSWORD=${JVB_AUTH_PASSWORD:-jvb_pass_change_me}
+      - JVB_BREWERY_MUC=jvbbrewery
+      - JVB_PORT=${JVB_PORT:-10000}
+      - DOCKER_HOST_ADDRESS=${DOCKER_HOST_ADDRESS:-127.0.0.1}
+      - ENABLE_COLIBRI_WEBSOCKET=1
+      - JVB_STUN_SERVERS=
+      - TZ=${TZ:-Africa/Cairo}
+    networks:
+      meet.jitsi:
+
+  jitsi-jibri:
+    image: jitsi/jibri:stable
+    container_name: altayeb-jitsi-jibri
+    profiles: ["recording"]
+    restart: unless-stopped
+    shm_size: "2gb"
+    cap_add:
+      - SYS_ADMIN
+      - NET_BIND_SERVICE
+    depends_on:
+      - jitsi-prosody
+      - jitsi-jicofo
+    volumes:
+      - jitsi_jibri_config:/config:Z
+      - ./docker/jitsi/recordings:/config/recordings:Z
+    environment:
+      - XMPP_DOMAIN=${XMPP_DOMAIN:-meet.jitsi}
+      - XMPP_AUTH_DOMAIN=${XMPP_AUTH_DOMAIN:-auth.meet.jitsi}
+      - XMPP_INTERNAL_MUC_DOMAIN=${XMPP_INTERNAL_MUC_DOMAIN:-internal-muc.meet.jitsi}
+      - XMPP_RECORDER_DOMAIN=${XMPP_RECORDER_DOMAIN:-recorder.meet.jitsi}
+      - XMPP_SERVER=xmpp.meet.jitsi
+      - JIBRI_XMPP_USER=jibri
+      - JIBRI_XMPP_PASSWORD=${JIBRI_XMPP_PASSWORD:-jibri_xmpp_pass_change_me}
+      - JIBRI_RECORDER_USER=recorder
+      - JIBRI_RECORDER_PASSWORD=${JIBRI_RECORDER_PASSWORD:-jibri_rec_pass_change_me}
+      - JIBRI_BREWERY_MUC=jibribrewery
+      - JIBRI_RECORDING_DIR=/config/recordings
+      - JIBRI_FINALIZE_RECORDING_SCRIPT_PATH=/config/finalize.sh
+      - JIBRI_STRIP_DOMAIN_JID=muc
+      - JIBRI_LOGS_DIR=/config/logs
+      - DISPLAY=:0
+      - TZ=${TZ:-Africa/Cairo}
+    networks:
+      meet.jitsi:
+
+volumes:
+  jitsi_web_config:
+  jitsi_web_crontabs:
+  jitsi_transcripts:
+  jitsi_prosody_config:
+  jitsi_prosody_plugins:
+  jitsi_jicofo_config:
+  jitsi_jvb_config:
+  jitsi_jibri_config:
+
+networks:
+  meet.jitsi:
