@@ -224,10 +224,14 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         can_manage_company BOOLEAN NOT NULL DEFAULT FALSE,
         can_manage_showrooms BOOLEAN NOT NULL DEFAULT FALSE,
         can_manage_roles BOOLEAN NOT NULL DEFAULT FALSE,
+        guide_salary_min NUMERIC(12,2),
+        guide_salary_max NUMERIC(12,2),
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
       ALTER TABLE job_roles
+        ADD COLUMN IF NOT EXISTS guide_salary_min NUMERIC(12,2),
+        ADD COLUMN IF NOT EXISTS guide_salary_max NUMERIC(12,2),
         ADD COLUMN IF NOT EXISTS can_manage_evaluations BOOLEAN NOT NULL DEFAULT FALSE,
         ADD COLUMN IF NOT EXISTS can_manage_interviews BOOLEAN NOT NULL DEFAULT FALSE,
         ADD COLUMN IF NOT EXISTS can_view_catalog BOOLEAN NOT NULL DEFAULT FALSE,
@@ -958,6 +962,28 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
           r.canManageMedia,
           r.canViewSystemStatus,
         ],
+      );
+    }
+
+    // Seed a sensible guide salary range for the built-in roles (only when unset).
+    const seedSalaryRanges: Record<string, [number, number]> = {
+      gm: [30000, 60000],
+      hr: [12000, 25000],
+      sales_manager: [15000, 30000],
+      sales: [6000, 12000],
+      production: [7000, 14000],
+      marketing_manager: [12000, 25000],
+      marketing: [6000, 12000],
+    };
+    for (const [roleKey, [min, max]] of Object.entries(seedSalaryRanges)) {
+      await this.pool.query(
+        `UPDATE job_roles
+         SET guide_salary_min = $2,
+             guide_salary_max = $3
+         WHERE role_key = $1
+           AND guide_salary_min IS NULL
+           AND guide_salary_max IS NULL`,
+        [roleKey, min, max],
       );
     }
 

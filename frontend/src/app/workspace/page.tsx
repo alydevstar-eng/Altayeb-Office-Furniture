@@ -594,11 +594,11 @@ export default function WorkspacePage() {
         group: "الإدارة العليا",
       },
       {
-        href: "/management/roles",
-        title: "الرتب الوظيفية",
-        description: "التحكم في مسميات الرتب الوظيفية وصلاحياتها",
+        href: "/hr/roles",
+        title: "الرتب والنطاقات الوظيفية",
+        description: "التحكم في مسميات الرتب وصلاحياتها ونطاق الراتب الإرشادي",
         icon: "🛡️",
-        group: "الإدارة العليا",
+        group: "الموارد البشرية",
       },
       {
         href: "/management/media",

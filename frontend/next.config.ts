@@ -10,6 +10,14 @@ const nextConfig: NextConfig = {
   rewrites: async () => [
     { source: "/api/:path*", destination: "http://127.0.0.1:3001/api/:path*" },
   ],
+  redirects: async () => [
+    { source: "/management/roles", destination: "/hr/roles", permanent: false },
+    {
+      source: "/management/roles/:path*",
+      destination: "/hr/roles/:path*",
+      permanent: false,
+    },
+  ],
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,

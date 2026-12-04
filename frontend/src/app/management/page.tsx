@@ -99,13 +99,6 @@ export default function ManagementHubPage() {
       badge: "المخازن",
     },
     {
-      href: "/management/roles",
-      title: "الرتب الوظيفية والصلاحيات",
-      description: "التحكم في مسميات الرتب الوظيفية وصلاحيات كل رتبة",
-      icon: "🛡️",
-      badge: `${stats?.roles ?? 0} رتبة`,
-    },
-    {
       href: "/management/media",
       title: "إدارة الوسائط والملفات",
       description: "استعراض ومراقبة وحذف الصور والمستندات المرفوعة على Cloudinary",

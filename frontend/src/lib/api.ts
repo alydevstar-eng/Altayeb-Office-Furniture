@@ -104,6 +104,8 @@ export interface JobRole {
   canManageWhatsappSessions?: boolean;
   canViewAllWhatsappChats?: boolean;
   permissions?: Record<string, boolean>;
+  guideSalaryMin?: number | null;
+  guideSalaryMax?: number | null;
   employeesCount: number;
 }
 

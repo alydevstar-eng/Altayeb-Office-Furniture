@@ -22,6 +22,17 @@ import {
   ROLE_BADGES,
 } from "@/lib/rolePermissions";
 
+function salaryRangeLabel(role: JobRole): string {
+  const min = role.guideSalaryMin;
+  const max = role.guideSalaryMax;
+  const fmt = (value: number) =>
+    Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
+  if (min == null && max == null) return "غير محدد";
+  if (min != null && max != null) return `${fmt(min)} - ${fmt(max)} ج.م`;
+  if (min != null) return `من ${fmt(min)} ج.م`;
+  return `حتى ${fmt(max ?? 0)} ج.م`;
+}
+
 export default function RolesManagementPage() {
   const router = useRouter();
   const [roles, setRoles] = useState<JobRole[]>([]);
@@ -130,7 +141,7 @@ export default function RolesManagementPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
           <Link
-            href="/management/roles/new"
+            href="/hr/roles/new"
             className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-black transition"
           >
             ➕ إضافة رتبة جديدة
@@ -143,10 +154,10 @@ export default function RolesManagementPage() {
             🖨️ طباعة
           </button>
           <Link
-            href="/management"
+            href="/hr"
             className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold border border-white/15 transition"
           >
-            ← مركز الإدارة العليا
+            ← مركز الموارد البشرية
           </Link>
         </div>
       </section>
@@ -162,7 +173,7 @@ export default function RolesManagementPage() {
         <LoadingSkeleton rows={4} />
       ) : (
         <>
-          <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
               <div className="text-xs text-slate-400">إجمالي الرتب الوظيفية</div>
               <div className="text-2xl font-black text-purple-600 dark:text-purple-400 mt-1">
@@ -179,6 +190,16 @@ export default function RolesManagementPage() {
               <div className="text-xs text-slate-400">الصلاحيات التفصيلية</div>
               <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
                 {ALL_PERMISSION_KEYS.length} صلاحية
+              </div>
+            </div>
+            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="text-xs text-slate-400">رتب بنطاق راتب إرشادي</div>
+              <div className="text-2xl font-black text-sky-600 dark:text-sky-400 mt-1">
+                {
+                  roles.filter(
+                    (r) => r.guideSalaryMin != null || r.guideSalaryMax != null,
+                  ).length
+                }
               </div>
             </div>
           </section>
@@ -207,6 +228,7 @@ export default function RolesManagementPage() {
                     <th className="px-4 py-3 text-right font-bold">الرتبة</th>
                     <th className="px-4 py-3 text-right font-bold">الكود</th>
                     <th className="px-4 py-3 text-right font-bold">الموظفون</th>
+                    <th className="px-4 py-3 text-right font-bold">نطاق الراتب الإرشادي</th>
                     <th className="px-4 py-3 text-right font-bold">الصلاحيات المفعّلة</th>
                     <th className="px-4 py-3 text-right font-bold">الإجراءات</th>
                   </tr>
@@ -220,11 +242,14 @@ export default function RolesManagementPage() {
                         <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{badge.icon} {r.label}</td>
                         <td className="px-4 py-3"><span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border ${badge.badgeClass}`}>{r.roleKey}</span></td>
                         <td className="px-4 py-3 text-slate-600 dark:text-slate-300">👥 {r.employeesCount}</td>
+                        <td className="px-4 py-3 font-bold text-sky-600 dark:text-sky-400 whitespace-nowrap">
+                          {salaryRangeLabel(r)}
+                        </td>
                         <td className="px-4 py-3"><span className="font-bold text-emerald-600 dark:text-emerald-400">{activeCount}</span> / {ALL_PERMISSION_KEYS.length}</td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-1.5">
-                            <Link href={`/management/roles/${r.id}`} className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-bold">معاينة</Link>
-                            <Link href={`/management/roles/${r.id}/edit`} className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-[11px] font-bold">تعديل</Link>
+                            <Link href={`/hr/roles/${r.id}`} className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-bold">معاينة</Link>
+                            <Link href={`/hr/roles/${r.id}/edit`} className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-[11px] font-bold">تعديل</Link>
                             <button type="button" onClick={() => setDeleteTarget(r)} className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-[11px] font-bold">حذف</button>
                           </div>
                         </td>
@@ -246,11 +271,12 @@ export default function RolesManagementPage() {
                       <div>
                         <p className="font-bold text-sm text-slate-900 dark:text-white">{r.label}</p>
                         <p className="text-xs text-slate-500 dark:text-slate-400">👥 {r.employeesCount} موظف • صلاحيات: {activeCount}/{ALL_PERMISSION_KEYS.length}</p>
+                        <p className="text-xs font-bold text-sky-600 dark:text-sky-400">💰 نطاق الراتب: {salaryRangeLabel(r)}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <Link href={`/management/roles/${r.id}`} className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-bold">معاينة</Link>
-                      <Link href={`/management/roles/${r.id}/edit`} className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-[11px] font-bold">تعديل</Link>
+                      <Link href={`/hr/roles/${r.id}`} className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-bold">معاينة</Link>
+                      <Link href={`/hr/roles/${r.id}/edit`} className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-[11px] font-bold">تعديل</Link>
                       <button type="button" onClick={() => setDeleteTarget(r)} className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-[11px] font-bold">حذف</button>
                     </div>
                   </div>
@@ -295,6 +321,10 @@ export default function RolesManagementPage() {
                           {activeCount} / {ALL_PERMISSION_KEYS.length}
                         </strong>
                       </p>
+                      <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-[11px] font-bold text-sky-700 dark:text-sky-300">
+                        <span>💰</span>
+                        <span>الراتب الإرشادي: {salaryRangeLabel(r)}</span>
+                      </div>
                     </div>
 
                     {/* Group coverage summary */}
@@ -331,14 +361,14 @@ export default function RolesManagementPage() {
                   <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Link
-                        href={`/management/roles/${r.id}`}
+                        href={`/hr/roles/${r.id}`}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-bold transition shadow-xs"
                       >
                         <span>👁️</span>
                         <span>معاينة</span>
                       </Link>
                       <Link
-                        href={`/management/roles/${r.id}/edit`}
+                        href={`/hr/roles/${r.id}/edit`}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition shadow-xs"
                       >
                         <span>✏️</span>

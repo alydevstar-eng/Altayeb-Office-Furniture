@@ -174,6 +174,18 @@ export default function HrHubPage() {
           },
         ]
       : []),
+    ...(me?.roleKey === "gm"
+      ? [
+          {
+            href: "/hr/roles",
+            title: "الرتب والنطاقات الوظيفية",
+            description:
+              "إدارة الرتب الوظيفية والصلاحيات وتحديد نطاق الراتب الإرشادي لكل رتبة",
+            icon: "🛡️",
+            badge: "GM",
+          },
+        ]
+      : []),
   ];
 
   return (

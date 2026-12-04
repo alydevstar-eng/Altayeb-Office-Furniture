@@ -132,6 +132,9 @@ function buildNav(employee: Employee): NavNode[] {
           { href: "/hr/advances",    label: "السلفيات والسداد",      icon: "💸" },
           { href: "/hr/evaluations", label: "تقييمات الأداء",       icon: "📈" },
           { href: "/hr/interviews",  label: "المقابلات وفرص التعيين", icon: "📋" },
+          ...(isGM
+            ? [{ href: "/hr/roles", label: "الرتب والنطاقات الوظيفية", icon: "🛡️" }]
+            : []),
         ] : []),
       ],
     });
@@ -146,7 +149,6 @@ function buildNav(employee: Employee): NavNode[] {
         { href: "/management/treasury",      label: "الخزينة والحركات المالية", icon: "🏦" },
         { href: "/management/showrooms",     label: "المعارض",                icon: "🪟" },
         { href: "/management/warehouses",    label: "إدارة المخازن",           icon: "🏭" },
-        { href: "/management/roles",         label: "الرتب الوظيفية",          icon: "🛡️" },
         { href: "/management/media",         label: "إدارة الوسائط",           icon: "🖼️" },
         { href: "/management/system-status", label: "حالة النظام",             icon: "🖥️" },
         { href: "/management/audit-log",     label: "سجل الرقابة والتدقيق",    icon: "🕵️" },

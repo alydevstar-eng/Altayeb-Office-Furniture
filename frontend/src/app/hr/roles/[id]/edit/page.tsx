@@ -82,12 +82,22 @@ function RoleEditContent() {
   async function handleSave() {
     const token = getStoredToken();
     if (!token || !role) return;
+    if (
+      role.guideSalaryMin != null &&
+      role.guideSalaryMax != null &&
+      role.guideSalaryMin > role.guideSalaryMax
+    ) {
+      setError("الحد الأدنى للراتب الإرشادي يجب أن يكون أقل من أو يساوي الحد الأعلى");
+      return;
+    }
     setSaving(true);
     setError(null);
     setSuccess(null);
     try {
       const payload: Record<string, unknown> = {
         label: role.label,
+        guideSalaryMin: role.guideSalaryMin ?? null,
+        guideSalaryMax: role.guideSalaryMax ?? null,
         permissions: role.permissions || {},
       };
       for (const k of ALL_PERMISSION_KEYS) {
@@ -104,7 +114,7 @@ function RoleEditContent() {
       });
       if (!res.ok) throw new Error("فشل حفظ تعديلات الرتبة");
       setSuccess(`تم حفظ صلاحيات ومسمى "${role.label}" بنجاح`);
-      router.push(`/management/roles/${role.id}`);
+      router.push(`/hr/roles/${role.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "فشل الحفظ");
     } finally {
@@ -124,7 +134,7 @@ function RoleEditContent() {
     return (
       <main className="max-w-3xl mx-auto px-4 py-16 space-y-4">
         <AlertBanner type="error" message={error || "الرتبة غير موجودة"} />
-        <Link href="/management/roles" className="text-sm font-bold text-amber-600">
+        <Link href="/hr/roles" className="text-sm font-bold text-amber-600">
           ← العودة للرتب الوظيفية
         </Link>
       </main>
@@ -159,7 +169,7 @@ function RoleEditContent() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href={`/management/roles/${role.id}`}
+            href={`/hr/roles/${role.id}`}
             className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold"
           >
             ← معاينة الرتبة
@@ -188,16 +198,71 @@ function RoleEditContent() {
         onDismiss={() => setSuccess(null)}
       />
 
-      <section className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-800">
-        <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">
-          مسمى الرتبة الوظيفية *
-        </label>
-        <input
-          type="text"
-          value={role.label}
-          onChange={(e) => setRole({ ...role, label: e.target.value })}
-          className="w-full max-w-md px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm font-extrabold"
-        />
+      <section className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-5">
+        <div>
+          <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">
+            مسمى الرتبة الوظيفية *
+          </label>
+          <input
+            type="text"
+            value={role.label}
+            onChange={(e) => setRole({ ...role, label: e.target.value })}
+            className="w-full max-w-md px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm font-extrabold"
+          />
+        </div>
+
+        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+          <div>
+            <h3 className="text-sm font-black text-slate-900 dark:text-white">
+              💰 نطاق الراتب الإرشادي للرتبة
+            </h3>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              مرجع لتحديد رواتب الموظفين على هذه الرتبة. اترك الحقلين فارغين إذا لم يكن هناك نطاق محدد.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+            <div>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">
+                الحد الأدنى للراتب (ج.م)
+              </label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={role.guideSalaryMin ?? ""}
+                onChange={(e) =>
+                  setRole({
+                    ...role,
+                    guideSalaryMin:
+                      e.target.value === "" ? null : Number(e.target.value),
+                  })
+                }
+                placeholder="مثال: 6000"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm font-bold"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">
+                الحد الأعلى للراتب (ج.م)
+              </label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={role.guideSalaryMax ?? ""}
+                onChange={(e) =>
+                  setRole({
+                    ...role,
+                    guideSalaryMax:
+                      e.target.value === "" ? null : Number(e.target.value),
+                  })
+                }
+                placeholder="مثال: 12000"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm font-bold"
+              />
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -378,7 +443,7 @@ function RoleEditContent() {
           {saving ? "جاري الحفظ..." : "حفظ التعديلات"}
         </button>
         <Link
-          href={`/management/roles/${role.id}`}
+          href={`/hr/roles/${role.id}`}
           className="px-6 py-3 rounded-2xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-sm"
         >
           إلغاء

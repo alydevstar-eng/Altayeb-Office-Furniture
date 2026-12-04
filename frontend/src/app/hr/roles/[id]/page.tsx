@@ -32,6 +32,17 @@ interface RoleDetailsPayload {
   }[];
 }
 
+function salaryRangeLabel(role: JobRole): string {
+  const min = role.guideSalaryMin;
+  const max = role.guideSalaryMax;
+  const fmt = (value: number) =>
+    Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
+  if (min == null && max == null) return "غير محدد";
+  if (min != null && max != null) return `${fmt(min)} - ${fmt(max)} ج.م`;
+  if (min != null) return `من ${fmt(min)} ج.م`;
+  return `حتى ${fmt(max ?? 0)} ج.م`;
+}
+
 function RoleDetailContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -92,7 +103,7 @@ function RoleDetailContent() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.message || "تعذر حذف الرتبة");
-      router.push("/management/roles");
+      router.push("/hr/roles");
     } catch (err) {
       setError(err instanceof Error ? err.message : "تعذر حذف الرتبة");
       setConfirmDelete(false);
@@ -114,7 +125,7 @@ function RoleDetailContent() {
       <main className="max-w-3xl mx-auto px-4 py-16 space-y-4">
         <AlertBanner type="error" message={error || "الرتبة غير موجودة"} />
         <Link
-          href="/management/roles"
+          href="/hr/roles"
           className="inline-block text-sm font-bold text-amber-600"
         >
           ← العودة للرتب الوظيفية
@@ -153,13 +164,13 @@ function RoleDetailContent() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/management/roles"
+            href="/hr/roles"
             className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold"
           >
             ← كل الرتب
           </Link>
           <Link
-            href={`/management/roles/${role.id}/edit`}
+            href={`/hr/roles/${role.id}/edit`}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition"
           >
             <span>✏️</span>
@@ -179,7 +190,7 @@ function RoleDetailContent() {
       <AlertBanner type="error" message={error} onDismiss={() => setError(null)} />
 
       {/* Summary KPIs */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <div className="text-xs text-slate-400">الصلاحيات المفعّلة</div>
           <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
@@ -190,6 +201,12 @@ function RoleDetailContent() {
           <div className="text-xs text-slate-400">الموظفون على هذه الرتبة</div>
           <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
             {employees.length}
+          </div>
+        </div>
+        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="text-xs text-slate-400">💰 نطاق الراتب الإرشادي</div>
+          <div className="text-lg font-black text-sky-600 dark:text-sky-400 mt-1">
+            {salaryRangeLabel(role)}
           </div>
         </div>
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">

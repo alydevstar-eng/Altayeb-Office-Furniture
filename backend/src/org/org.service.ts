@@ -81,6 +81,8 @@ export interface JobRoleDto {
   canManageWhatsappSessions: boolean;
   canViewAllWhatsappChats: boolean;
   permissions?: Record<string, boolean>;
+  guideSalaryMin: number | null;
+  guideSalaryMax: number | null;
   employeesCount: number;
 }
 
@@ -575,6 +577,8 @@ export class OrgService {
       can_manage_whatsapp_sessions: boolean;
       can_view_all_whatsapp_chats: boolean;
       permissions: Record<string, boolean> | null;
+      guide_salary_min: string | null;
+      guide_salary_max: string | null;
       employees_count: string;
     }>(`
       SELECT
@@ -590,7 +594,7 @@ export class OrgService {
         r.can_manage_warehouses, r.can_manage_company,
         r.can_manage_showrooms, r.can_manage_roles,
         r.can_manage_whatsapp_sessions, r.can_view_all_whatsapp_chats,
-        r.permissions,
+        r.permissions, r.guide_salary_min, r.guide_salary_max,
         COUNT(e.id) AS employees_count
       FROM job_roles r
       LEFT JOIN employees e ON e.role_key = r.role_key
@@ -623,6 +627,8 @@ export class OrgService {
       canManageWhatsappSessions: Boolean(r.can_manage_whatsapp_sessions),
       canViewAllWhatsappChats: Boolean(r.can_view_all_whatsapp_chats),
       permissions: r.permissions && typeof r.permissions === 'object' ? r.permissions : {},
+      guideSalaryMin: r.guide_salary_min === null ? null : Number(r.guide_salary_min),
+      guideSalaryMax: r.guide_salary_max === null ? null : Number(r.guide_salary_max),
       employeesCount: Number(r.employees_count),
     }));
   }
@@ -697,9 +703,9 @@ export class OrgService {
          can_manage_warehouses, can_manage_company,
          can_manage_showrooms, can_manage_roles,
          can_manage_whatsapp_sessions, can_view_all_whatsapp_chats,
-         permissions
+         permissions, guide_salary_min, guide_salary_max
        )
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24::jsonb)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24::jsonb,$25,$26)
        RETURNING id`,
       [
         roleKey,
@@ -726,6 +732,12 @@ export class OrgService {
         Boolean(dto.canManageWhatsappSessions),
         Boolean(dto.canViewAllWhatsappChats),
         JSON.stringify(dto.permissions || {}),
+        dto.guideSalaryMin === undefined || dto.guideSalaryMin === null
+          ? null
+          : Number(dto.guideSalaryMin),
+        dto.guideSalaryMax === undefined || dto.guideSalaryMax === null
+          ? null
+          : Number(dto.guideSalaryMax),
       ],
     );
 
@@ -782,8 +794,10 @@ export class OrgService {
            can_manage_roles = $20,
            can_manage_whatsapp_sessions = $21,
            can_view_all_whatsapp_chats = $22,
-           permissions = $23::jsonb
-       WHERE id = $24`,
+           permissions = $23::jsonb,
+           guide_salary_min = $24,
+           guide_salary_max = $25
+       WHERE id = $26`,
       [
         nextLabel,
         dto.canManageEmployees ?? ex.can_manage_employees,
@@ -808,6 +822,16 @@ export class OrgService {
         dto.canManageWhatsappSessions ?? ex.can_manage_whatsapp_sessions,
         dto.canViewAllWhatsappChats ?? ex.can_view_all_whatsapp_chats,
         JSON.stringify(dto.permissions !== undefined ? dto.permissions : ex.permissions || {}),
+        dto.guideSalaryMin !== undefined
+          ? dto.guideSalaryMin === null
+            ? null
+            : Number(dto.guideSalaryMin)
+          : ex.guide_salary_min,
+        dto.guideSalaryMax !== undefined
+          ? dto.guideSalaryMax === null
+            ? null
+            : Number(dto.guideSalaryMax)
+          : ex.guide_salary_max,
         id,
       ],
     );

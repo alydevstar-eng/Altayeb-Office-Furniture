@@ -16,6 +16,8 @@ export default function NewRolePage() {
   const [ready, setReady] = useState(false);
   const [label, setLabel] = useState("");
   const [roleKey, setRoleKey] = useState("");
+  const [guideSalaryMin, setGuideSalaryMin] = useState("");
+  const [guideSalaryMax, setGuideSalaryMax] = useState("");
   const [perms, setPerms] = useState<Record<PermissionKey, boolean>>(() => {
     const init = {} as Record<PermissionKey, boolean>;
     for (const k of ALL_PERMISSION_KEYS) init[k] = false;
@@ -65,6 +67,12 @@ export default function NewRolePage() {
     e.preventDefault();
     const token = getStoredToken();
     if (!token || !label.trim()) return;
+    const min = guideSalaryMin.trim() === "" ? null : Number(guideSalaryMin);
+    const max = guideSalaryMax.trim() === "" ? null : Number(guideSalaryMax);
+    if (min !== null && max !== null && min > max) {
+      setError("الحد الأدنى للراتب الإرشادي يجب أن يكون أقل من أو يساوي الحد الأعلى");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -77,12 +85,14 @@ export default function NewRolePage() {
         body: JSON.stringify({
           label: label.trim(),
           roleKey: roleKey.trim() || undefined,
+          guideSalaryMin: min,
+          guideSalaryMax: max,
           ...perms,
         }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.message || "تعذر إنشاء الرتبة الوظيفية");
-      router.push(`/management/roles/${d.id}`);
+      router.push(`/hr/roles/${d.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطأ غير متوقع");
     } finally {
@@ -113,7 +123,7 @@ export default function NewRolePage() {
           </p>
         </div>
         <Link
-          href="/management/roles"
+          href="/hr/roles"
           className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15 shrink-0"
         >
           ← العودة للرتب
@@ -152,6 +162,47 @@ export default function NewRolePage() {
                 placeholder="مثال: accountant أو delivery_supervisor"
                 className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-sm font-mono"
               />
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <div>
+              <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                💰 نطاق الراتب الإرشادي للرتبة
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                يُستخدم كمرجع عند تحديد رواتب الموظفين على هذه الرتبة. اتركه فارغًا إن لم يكن محددًا.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold mb-1.5">
+                  الحد الأدنى للراتب (ج.م)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={guideSalaryMin}
+                  onChange={(e) => setGuideSalaryMin(e.target.value)}
+                  placeholder="مثال: 6000"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1.5">
+                  الحد الأعلى للراتب (ج.م)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={guideSalaryMax}
+                  onChange={(e) => setGuideSalaryMax(e.target.value)}
+                  placeholder="مثال: 12000"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-sm font-bold"
+                />
+              </div>
             </div>
           </div>
         </section>
@@ -237,7 +288,7 @@ export default function NewRolePage() {
 
         <div className="flex justify-end gap-3">
           <Link
-            href="/management/roles"
+            href="/hr/roles"
             className="px-5 py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs sm:text-sm font-bold"
           >
             إلغاء
