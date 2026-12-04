@@ -291,3 +291,155 @@ button:active:not(:disabled) {
   transform: translateX(100%);
   transition: transform 300ms ease-in;
 }
+
+/* ═══════════════════════════════════════════════
+   🖨️ Print — كشف مرتب الموظف (صفحة A4 واحدة)
+   ═══════════════════════════════════════════════ */
+@media print {
+  /* منع الصفحة الفارغة الناتجة عن min-height:100vh */
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  body > div,
+  .min-h-screen {
+    min-height: 0 !important;
+  }
+
+  /* إخفاء شريط التنقل العلوي (كان يستهلك مساحة أعلى كل صفحة مطبوعة) */
+  header.sticky {
+    display: none !important;
+  }
+
+  .statement-print {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 8mm !important;
+    font-size: 9px !important;
+    line-height: 1.35 !important;
+  }
+
+  .statement-print > * + * {
+    margin-top: 4px !important;
+  }
+
+  .statement-print .print-header {
+    margin-bottom: 5px !important;
+    padding-bottom: 4px !important;
+    border-bottom-width: 1.5px !important;
+  }
+  .statement-print .print-header h1 {
+    font-size: 14px !important;
+  }
+  .statement-print .print-header p,
+  .statement-print .print-header div {
+    font-size: 9px !important;
+  }
+
+  .statement-print .statement-card {
+    padding: 5px 8px !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .statement-print .statement-card h2,
+  .statement-print .statement-card h3 {
+    font-size: 10.5px !important;
+    margin-bottom: 2px !important;
+  }
+  .statement-print .statement-card > .space-y-2 > * + *,
+  .statement-print .statement-card > .space-y-3 > * + *,
+  .statement-print .statement-card > .space-y-4 > * + * {
+    margin-top: 2px !important;
+  }
+
+  /* بطاقة بيانات الموظف */
+  .statement-print .statement-identity {
+    gap: 8px !important;
+  }
+  .statement-print .statement-identity img,
+  .statement-print .statement-identity .h-16 {
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 13px !important;
+    border-radius: 6px !important;
+  }
+  .statement-print .statement-identity h2 {
+    font-size: 12px !important;
+  }
+
+  /* ملخص الأرقام: صف واحد من 6 بطاقات */
+  .statement-print .statement-summary {
+    display: grid !important;
+    grid-template-columns: repeat(6, 1fr) !important;
+    gap: 3px !important;
+  }
+  .statement-print .statement-summary > div {
+    padding: 3px 5px !important;
+    border-radius: 5px !important;
+  }
+  .statement-print .statement-summary .text-lg {
+    font-size: 10.5px !important;
+  }
+  .statement-print .statement-summary .text-\[11px\] {
+    font-size: 7.5px !important;
+  }
+
+  /* بيان المرتب: عمودان بدل عمود واحد */
+  .statement-print .statement-card .grid.text-sm {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+
+  /* الجداول */
+  .statement-print table th,
+  .statement-print table td {
+    padding: 2px 4px !important;
+    font-size: 8.5px !important;
+  }
+  .statement-print .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  /* قوائم الجزاءات والسلف بدون تمرير */
+  .statement-print .max-h-96 {
+    max-height: none !important;
+    overflow: visible !important;
+    padding-right: 0 !important;
+  }
+  .statement-print .statement-lower {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 4px !important;
+    align-items: start !important;
+  }
+  .statement-print .statement-lower .p-3 {
+    padding: 3px 5px !important;
+  }
+
+  /* تصغير النصوص العامة */
+  .statement-print .text-2xl {
+    font-size: 13px !important;
+  }
+  .statement-print .text-xl {
+    font-size: 11px !important;
+  }
+  .statement-print .text-lg {
+    font-size: 10px !important;
+  }
+  .statement-print .text-base {
+    font-size: 10px !important;
+  }
+  .statement-print .text-sm {
+    font-size: 9px !important;
+  }
+  .statement-print .text-xs {
+    font-size: 8.5px !important;
+  }
+  .statement-print .text-\[11px\] {
+    font-size: 8px !important;
+  }
+}

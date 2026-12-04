@@ -477,7 +477,7 @@ export function Topbar() {
   return (
     <header
       dir="rtl"
-      className="hidden lg:flex sticky top-0 z-30 h-14 px-5 items-center gap-3
+      className="no-print hidden lg:flex sticky top-0 z-30 h-14 px-5 items-center gap-3
         bg-white/95 dark:bg-slate-900/95 backdrop-blur-md
         border-b border-slate-200 dark:border-slate-800
         shadow-sm shadow-black/[0.04] dark:shadow-black/20"

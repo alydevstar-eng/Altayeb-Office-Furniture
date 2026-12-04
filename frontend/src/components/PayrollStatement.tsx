@@ -225,7 +225,7 @@ export function PayrollStatement({
   const current = data.currentPayroll;
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <main className="statement-print max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <PrintHeader
         title={`كشف حساب مرتب: ${emp.fullName}`}
         subtitle={`${emp.role} • ${emp.department} • فترة ${formatPeriod(data.period)}`}
@@ -300,7 +300,7 @@ export function PayrollStatement({
         </div>
       </section>
 
-      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center gap-4">
+      <section className="statement-card statement-identity bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center gap-4">
         {emp.avatarUrl ? (
           <img
             src={emp.avatarUrl}
@@ -352,7 +352,7 @@ export function PayrollStatement({
         </div>
       </section>
 
-      <section className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+      <section className="statement-card statement-summary grid grid-cols-2 lg:grid-cols-6 gap-3">
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4">
           <div className="text-[11px] text-slate-500">الراتب الأساسي</div>
           <div className="text-lg font-black mt-1">{money(summary.baseSalary)}</div>
@@ -389,7 +389,7 @@ export function PayrollStatement({
         </div>
       </section>
 
-      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-4">
+      <section className="statement-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-black text-slate-900 dark:text-white">
             🧾 بيان مرتب {formatPeriod(data.period)}
@@ -486,7 +486,7 @@ export function PayrollStatement({
         )}
       </section>
 
-      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-3">
+      <section className="statement-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-3">
         <h3 className="text-base font-black text-slate-900 dark:text-white">
           📅 سجل مسيرات الرواتب ({data.payrolls.length})
         </h3>
@@ -538,8 +538,8 @@ export function PayrollStatement({
         </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-3">
+      <div className="statement-lower grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section className="statement-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-3">
           <h3 className="text-base font-black text-slate-900 dark:text-white">
             ⚖️ الجزاءات والخصومات والمكافآت ({data.adjustments.length})
           </h3>
@@ -584,7 +584,7 @@ export function PayrollStatement({
           )}
         </section>
 
-        <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-3">
+        <section className="statement-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-black text-slate-900 dark:text-white">
               💸 السلفيات ({data.advances.length})
