@@ -362,6 +362,14 @@ function ProfilePill({ employee }: { employee: Employee }) {
             <span>🔔</span>
             <span>مركز الإشعارات</span>
           </Link>
+          <Link
+            href="/hr/my-attendance"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-3 px-4 py-2.5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition text-sm text-sky-700 dark:text-sky-300 font-semibold"
+          >
+            <span>🗓️</span>
+            <span>حضوري وإجازاتي</span>
+          </Link>
 
           <div className="border-t border-slate-100 dark:border-slate-800 mx-3 my-1" />
 

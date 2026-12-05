@@ -188,6 +188,13 @@ export interface PayrollRecord {
   advanceDeduction: number;
   manualBonus: number;
   manualDeduction: number;
+  attendanceDeduction: number;
+  workDays: number;
+  dailyRate: number;
+  presentDays: number;
+  absentDays: number;
+  paidLeaveDays: number;
+  unpaidLeaveDays: number;
   grossSalary: number;
   netSalary: number;
   totalDeductions: number;
@@ -218,6 +225,13 @@ export interface PayrollOverviewItem {
   advancesOutstanding: number;
   advancesCount: number;
   advanceDeduction: number;
+  attendanceDeduction: number;
+  workDays: number;
+  dailyRate: number;
+  presentDays: number;
+  absentDays: number;
+  paidLeaveDays: number;
+  unpaidLeaveDays: number;
   netSalary: number;
   totalDeductions: number;
   payrollId: number | null;
@@ -225,6 +239,121 @@ export interface PayrollOverviewItem {
   payrollStatus: PayrollStatus | null;
   treasuryName: string | null;
   paidAt: string | null;
+}
+
+/* ─── Attendance & leaves ─────────────────────────────────────────────────── */
+
+export type AttendanceStatus =
+  | "present"
+  | "absent"
+  | "late"
+  | "leave"
+  | "holiday"
+  | "weekend"
+  | "remote";
+
+export type LeaveType = "paid" | "unpaid" | "sick";
+export type LeaveStatus = "pending" | "approved" | "rejected" | "cancelled";
+
+export interface HrSettings {
+  monthlyWorkDays: number;
+  weeklyHolidays: number[];
+  absenceMultiplier: number;
+  updatedAt?: string | null;
+}
+
+export interface AttendanceRecord {
+  id: number;
+  employeeId: number;
+  employeeName: string | null;
+  attendanceDate: string;
+  status: AttendanceStatus;
+  statusLabel: string;
+  checkIn: string | null;
+  checkOut: string | null;
+  lateMinutes: number;
+  leaveRequestId: number | null;
+  notes: string | null;
+}
+
+export interface AttendanceEmployeeSummary {
+  employeeId: number;
+  fullName: string;
+  employeeCode: string | null;
+  department: string | null;
+  role: string;
+  roleKey: RoleKey;
+  baseSalary: number;
+  monthlyWorkDays: number;
+  workDays: number;
+  presentDays: number;
+  absentDays: number;
+  paidLeaveDays: number;
+  unpaidLeaveDays: number;
+  lateDays: number;
+  dailyRate: number;
+  absenceMultiplier: number;
+  deduction: number;
+  records: AttendanceRecord[];
+}
+
+export interface AttendanceRegisterResponse {
+  month: string;
+  settings: HrSettings;
+  summary: {
+    employeesCount: number;
+    workDays: number;
+    totalPresentDays: number;
+    totalAbsentDays: number;
+    totalPaidLeaveDays: number;
+    totalUnpaidLeaveDays: number;
+    totalLateDays: number;
+    totalAttendanceDeduction: number;
+  };
+  items: AttendanceEmployeeSummary[];
+}
+
+export interface MyAttendanceResponse {
+  month: string;
+  settings: HrSettings;
+  workDays: number;
+  summary: AttendanceEmployeeSummary | null;
+  records: AttendanceRecord[];
+  leaves: LeaveRequest[];
+}
+
+export interface LeaveRequest {
+  id: number;
+  requestNumber: string;
+  employeeId: number;
+  employeeName: string;
+  employeeCode: string | null;
+  department: string | null;
+  leaveType: LeaveType;
+  leaveTypeLabel: string;
+  startDate: string;
+  endDate: string;
+  daysCount: number;
+  reason: string | null;
+  status: LeaveStatus;
+  decisionById: number | null;
+  decisionByName: string | null;
+  decisionAt: string | null;
+  decisionNotes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeaveListResponse {
+  summary: {
+    count: number;
+    pendingCount: number;
+    approvedCount: number;
+    rejectedCount: number;
+    cancelledCount: number;
+    totalDays: number;
+  };
+  items: LeaveRequest[];
 }
 
 export interface HealthResponse {

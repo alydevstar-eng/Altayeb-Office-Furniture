@@ -47,6 +47,13 @@ interface StatementSummary {
   allowances: number;
   bonuses: number;
   deductions: number;
+  attendanceDeduction: number;
+  workDays: number;
+  dailyRate: number;
+  presentDays: number;
+  absentDays: number;
+  paidLeaveDays: number;
+  unpaidLeaveDays: number;
   advancesOutstanding: number;
   totalPaidLifetime: number;
   payrollsCount: number;
@@ -352,7 +359,7 @@ export function PayrollStatement({
         </div>
       </section>
 
-      <section className="statement-card statement-summary grid grid-cols-2 lg:grid-cols-6 gap-3">
+      <section className="statement-card statement-summary grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4">
           <div className="text-[11px] text-slate-500">الراتب الأساسي</div>
           <div className="text-lg font-black mt-1">{money(summary.baseSalary)}</div>
@@ -373,6 +380,15 @@ export function PayrollStatement({
           <div className="text-[11px] text-slate-500">خصومات وجزاءات الشهر</div>
           <div className="text-lg font-black mt-1 text-rose-600 dark:text-rose-400">
             {money(summary.deductions)}
+          </div>
+        </div>
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4">
+          <div className="text-[11px] text-slate-500">خصم الغياب والإجازات</div>
+          <div className="text-lg font-black mt-1 text-rose-600 dark:text-rose-400">
+            {money(summary.attendanceDeduction)}
+          </div>
+          <div className="text-[10px] text-slate-400 mt-1">
+            {summary.absentDays + summary.unpaidLeaveDays} يوم من {summary.workDays}
           </div>
         </div>
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4">
@@ -436,6 +452,13 @@ export function PayrollStatement({
               tone="rose"
             />
             <Row
+              label="خصم الغياب والإجازات بدون أجر"
+              value={
+                current ? current.attendanceDeduction : summary.attendanceDeduction
+              }
+              tone="rose"
+            />
+            <Row
               label="خصم السلف من الشهر"
               value={current ? current.advanceDeduction : 0}
               tone="rose"
@@ -445,8 +468,10 @@ export function PayrollStatement({
                 label="إجمالي الخصومات"
                 value={
                   current
-                    ? current.deductions + current.advanceDeduction
-                    : summary.deductions
+                    ? current.deductions +
+                      current.attendanceDeduction +
+                      current.advanceDeduction
+                    : summary.deductions + summary.attendanceDeduction
                 }
                 tone="rose"
                 strong
@@ -499,6 +524,7 @@ export function PayrollStatement({
                 <th className="p-3">البدلات</th>
                 <th className="p-3">المكافآت</th>
                 <th className="p-3">الخصومات</th>
+                <th className="p-3">خصم الغياب</th>
                 <th className="p-3">خصم السلف</th>
                 <th className="p-3">الصافي</th>
                 <th className="p-3">الحالة</th>
@@ -507,7 +533,7 @@ export function PayrollStatement({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {data.payrolls.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-6 text-center text-slate-400">
+                  <td colSpan={9} className="p-6 text-center text-slate-400">
                     لا توجد مسيرات رواتب مسجلة
                   </td>
                 </tr>
@@ -519,6 +545,9 @@ export function PayrollStatement({
                     <td className="p-3">{money(p.allowances)}</td>
                     <td className="p-3 text-emerald-600">{money(p.bonuses)}</td>
                     <td className="p-3 text-rose-600">{money(p.deductions)}</td>
+                    <td className="p-3 text-rose-600">
+                      {money(p.attendanceDeduction)}
+                    </td>
                     <td className="p-3 text-amber-600">{money(p.advanceDeduction)}</td>
                     <td className="p-3 font-black">{money(p.netSalary)}</td>
                     <td className="p-3">

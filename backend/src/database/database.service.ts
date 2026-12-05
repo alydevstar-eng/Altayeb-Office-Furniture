@@ -1552,6 +1552,78 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
 
       ALTER TABLE employee_advance_repayments
         ADD COLUMN IF NOT EXISTS payroll_id INTEGER;
+
+      /* ==================================================================
+         PHASE: ATTENDANCE, WEEKLY HOLIDAYS & LEAVE REQUESTS
+         ================================================================== */
+
+      /* إعدادات الحضور والرواتب على مستوى الشركة */
+      CREATE TABLE IF NOT EXISTS hr_settings (
+        id INTEGER PRIMARY KEY DEFAULT 1,
+        monthly_work_days INTEGER NOT NULL DEFAULT 26
+          CHECK (monthly_work_days BETWEEN 1 AND 31),
+        weekly_holidays INTEGER[] NOT NULL DEFAULT ARRAY[5]::INTEGER[],
+        absence_multiplier NUMERIC(4, 2) NOT NULL DEFAULT 1,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      INSERT INTO hr_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
+      /* طلبات الإجازات (مدفوعة / بدون أجر / مرضية) */
+      CREATE TABLE IF NOT EXISTS employee_leave_requests (
+        id SERIAL PRIMARY KEY,
+        request_number TEXT NOT NULL UNIQUE,
+        employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+        leave_type TEXT NOT NULL DEFAULT 'paid',
+        start_date DATE NOT NULL,
+        end_date DATE NOT NULL,
+        days_count INTEGER NOT NULL DEFAULT 1,
+        reason TEXT,
+        status TEXT NOT NULL DEFAULT 'pending',
+        decision_by_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+        decision_at TIMESTAMPTZ,
+        decision_notes TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        CHECK (end_date >= start_date)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_leave_requests_employee
+        ON employee_leave_requests (employee_id, start_date, status);
+      CREATE INDEX IF NOT EXISTS idx_leave_requests_status
+        ON employee_leave_requests (status, start_date);
+
+      /* سجل الحضور والغياب اليومي */
+      CREATE TABLE IF NOT EXISTS employee_attendance (
+        id SERIAL PRIMARY KEY,
+        employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+        attendance_date DATE NOT NULL,
+        status TEXT NOT NULL DEFAULT 'present',
+        check_in TIME,
+        check_out TIME,
+        late_minutes INTEGER NOT NULL DEFAULT 0,
+        leave_request_id INTEGER REFERENCES employee_leave_requests(id) ON DELETE SET NULL,
+        notes TEXT,
+        created_by_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (employee_id, attendance_date)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_employee_attendance_month
+        ON employee_attendance (attendance_date, status);
+      CREATE INDEX IF NOT EXISTS idx_employee_attendance_employee
+        ON employee_attendance (employee_id, attendance_date);
+
+      /* أعمدة الحضور والغياب في مسير الرواتب */
+      ALTER TABLE employee_payrolls
+        ADD COLUMN IF NOT EXISTS work_days INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS daily_rate NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS present_days INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS absent_days INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS paid_leave_days INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS unpaid_leave_days INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS attendance_deduction NUMERIC(12, 2) NOT NULL DEFAULT 0;
     `);
   }
 

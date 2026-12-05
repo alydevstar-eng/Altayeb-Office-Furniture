@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { AttendanceService } from '../attendance/attendance.service';
 import { AuditService } from '../audit/audit.service';
 import { type TokenPayload } from '../auth/auth.service';
 import { DatabaseService } from '../database/database.service';
@@ -88,6 +89,13 @@ interface PayrollRow {
   advance_deduction: string;
   manual_bonus: string;
   manual_deduction: string;
+  attendance_deduction: string;
+  work_days: number;
+  daily_rate: string;
+  present_days: number;
+  absent_days: number;
+  paid_leave_days: number;
+  unpaid_leave_days: number;
   gross_salary: string;
   net_salary: string;
   status: PayrollStatus;
@@ -115,6 +123,7 @@ export class PayrollService {
   constructor(
     private readonly db: DatabaseService,
     private readonly treasury: TreasuryService,
+    private readonly attendance: AttendanceService,
     private readonly audit: AuditService,
   ) {}
 
@@ -186,12 +195,20 @@ export class PayrollService {
       advanceDeduction: round2(toNum(row.advance_deduction)),
       manualBonus: round2(toNum(row.manual_bonus)),
       manualDeduction: round2(toNum(row.manual_deduction)),
+      attendanceDeduction: round2(toNum(row.attendance_deduction)),
+      workDays: Number(row.work_days || 0),
+      dailyRate: round2(toNum(row.daily_rate)),
+      presentDays: Number(row.present_days || 0),
+      absentDays: Number(row.absent_days || 0),
+      paidLeaveDays: Number(row.paid_leave_days || 0),
+      unpaidLeaveDays: Number(row.unpaid_leave_days || 0),
       grossSalary: round2(toNum(row.gross_salary)),
       netSalary: round2(toNum(row.net_salary)),
       totalDeductions: round2(
         toNum(row.deductions) +
           toNum(row.manual_deduction) +
-          toNum(row.advance_deduction),
+          toNum(row.advance_deduction) +
+          toNum(row.attendance_deduction),
       ),
       status: row.status,
       treasuryAccountId: row.treasury_account_id,
@@ -512,6 +529,8 @@ export class PayrollService {
               e.employee_code, e.department, p.period, p.base_salary::text,
               p.allowances::text, p.bonuses::text, p.deductions::text,
               p.advance_deduction::text, p.manual_bonus::text, p.manual_deduction::text,
+              p.attendance_deduction::text, p.work_days, p.daily_rate::text,
+              p.present_days, p.absent_days, p.paid_leave_days, p.unpaid_leave_days,
               p.gross_salary::text, p.net_salary::text, p.status,
               p.treasury_account_id, ta.name AS treasury_name, p.notes,
               TO_CHAR(p.paid_at, 'YYYY-MM-DD"T"HH24:MI:SS') AS paid_at,
@@ -551,6 +570,8 @@ export class PayrollService {
               e.employee_code, e.department, p.period, p.base_salary::text,
               p.allowances::text, p.bonuses::text, p.deductions::text,
               p.advance_deduction::text, p.manual_bonus::text, p.manual_deduction::text,
+              p.attendance_deduction::text, p.work_days, p.daily_rate::text,
+              p.present_days, p.absent_days, p.paid_leave_days, p.unpaid_leave_days,
               p.gross_salary::text, p.net_salary::text, p.status,
               p.treasury_account_id, ta.name AS treasury_name, p.notes,
               TO_CHAR(p.paid_at, 'YYYY-MM-DD"T"HH24:MI:SS') AS paid_at,
@@ -593,7 +614,7 @@ export class PayrollService {
     const employeeIds = requestedIds.length > 0 ? requestedIds : null;
     const overwrite = dto.overwrite !== false;
 
-    const [employeesRes, existingRes, adjustmentsRes, advancesRes] =
+    const [employeesRes, existingRes, adjustmentsRes, advancesRes, attendance] =
       await Promise.all([
         this.db.query<{
           id: number;
@@ -646,7 +667,12 @@ export class PayrollService {
            WHERE remaining_amount > 0
            ORDER BY due_date NULLS LAST, id ASC`,
         ),
+        this.attendance.getMonthlySummary(period, employeeIds ?? undefined),
       ]);
+
+    const attendanceByEmployee = new Map(
+      attendance.items.map((item) => [item.employeeId, item]),
+    );
 
     const existingByEmployee = new Map(
       existingRes.rows.map((r) => [r.employee_id, r]),
@@ -727,9 +753,19 @@ export class PayrollService {
       const manualDeduction = existing
         ? round2(toNum(existing.manual_deduction))
         : 0;
+      const attendanceItem = attendanceByEmployee.get(emp.id);
+      const attendanceDeduction = round2(attendanceItem?.deduction ?? 0);
       const availableForAdvances = Math.max(
         0,
-        round2(base + allowances + bonuses + manualBonus - deductions - manualDeduction),
+        round2(
+          base +
+            allowances +
+            bonuses +
+            manualBonus -
+            deductions -
+            manualDeduction -
+            attendanceDeduction,
+        ),
       );
       const outstandingAdvances = advancesByEmployee.get(emp.id) ?? 0;
       const advanceDeduction = existing
@@ -737,7 +773,11 @@ export class PayrollService {
         : Math.min(outstandingAdvances, availableForAdvances);
       const gross = round2(base + allowances + bonuses + manualBonus);
       const net = round2(
-        gross - deductions - manualDeduction - advanceDeduction,
+        gross -
+          deductions -
+          manualDeduction -
+          attendanceDeduction -
+          advanceDeduction,
       );
       if (net < 0) {
         throw new BadRequestException(
@@ -751,9 +791,12 @@ export class PayrollService {
           `UPDATE employee_payrolls
            SET base_salary = $1, allowances = $2, bonuses = $3, deductions = $4,
                advance_deduction = $5, manual_bonus = $6, manual_deduction = $7,
-               gross_salary = $8, net_salary = $9,
-               notes = COALESCE($10, notes), updated_at = NOW()
-           WHERE id = $11`,
+               attendance_deduction = $8, work_days = $9, daily_rate = $10,
+               present_days = $11, absent_days = $12, paid_leave_days = $13,
+               unpaid_leave_days = $14,
+               gross_salary = $15, net_salary = $16,
+               notes = COALESCE($17, notes), updated_at = NOW()
+           WHERE id = $18`,
           [
             base,
             allowances,
@@ -762,6 +805,13 @@ export class PayrollService {
             advanceDeduction,
             manualBonus,
             manualDeduction,
+            attendanceDeduction,
+            attendanceItem?.workDays ?? 0,
+            attendanceItem?.dailyRate ?? 0,
+            attendanceItem?.presentDays ?? 0,
+            attendanceItem?.absentDays ?? 0,
+            attendanceItem?.paidLeaveDays ?? 0,
+            attendanceItem?.unpaidLeaveDays ?? 0,
             gross,
             net,
             existing.notes,
@@ -779,8 +829,11 @@ export class PayrollService {
           `INSERT INTO employee_payrolls
            (payroll_number, employee_id, period, base_salary, allowances, bonuses,
             deductions, advance_deduction, manual_bonus, manual_deduction,
+            attendance_deduction, work_days, daily_rate, present_days, absent_days,
+            paid_leave_days, unpaid_leave_days,
             gross_salary, net_salary, status, created_by_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'draft', $13)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
+                   $16, $17, $18, $19, 'draft', $20)
            RETURNING id`,
           [
             payrollNumber,
@@ -793,6 +846,13 @@ export class PayrollService {
             advanceDeduction,
             manualBonus,
             manualDeduction,
+            attendanceDeduction,
+            attendanceItem?.workDays ?? 0,
+            attendanceItem?.dailyRate ?? 0,
+            attendanceItem?.presentDays ?? 0,
+            attendanceItem?.absentDays ?? 0,
+            attendanceItem?.paidLeaveDays ?? 0,
+            attendanceItem?.unpaidLeaveDays ?? 0,
             gross,
             net,
             user.sub,
@@ -813,6 +873,27 @@ export class PayrollService {
            (payroll_id, line_type, reference_type, reference_id, title, amount, is_manual)
            VALUES ($1, $2, 'adjustment', $3, $4, $5, FALSE)`,
           [payrollId, adj.kind, adj.id, adj.title, adj.amount],
+        );
+      }
+      if (attendanceDeduction > 0) {
+        const breakdown: string[] = [];
+        if (attendanceItem && attendanceItem.absentDays > 0) {
+          breakdown.push(`غياب ${attendanceItem.absentDays} يوم`);
+        }
+        if (attendanceItem && attendanceItem.unpaidLeaveDays > 0) {
+          breakdown.push(`إجازة بدون أجر ${attendanceItem.unpaidLeaveDays} يوم`);
+        }
+        await this.db.query(
+          `INSERT INTO employee_payroll_lines
+           (payroll_id, line_type, reference_type, reference_id, title, amount, is_manual)
+           VALUES ($1, 'absence', 'attendance', NULL, $2, $3, FALSE)`,
+          [
+            payrollId,
+            breakdown.length > 0
+              ? `خصم غياب وإجازات بدون أجر (${breakdown.join(' — ')})`
+              : 'خصم غياب وإجازات بدون أجر',
+            attendanceDeduction,
+          ],
         );
       }
       if (advanceDeduction > 0) {
@@ -892,6 +973,7 @@ export class PayrollService {
       dto.manualDeduction !== undefined
         ? round2(Math.max(0, Number(dto.manualDeduction)))
         : round2(toNum(row.manual_deduction));
+    const attendanceDeduction = round2(toNum(row.attendance_deduction));
 
     const outstandingRes = await this.db.query<{ total: string }>(
       `SELECT COALESCE(SUM(remaining_amount), 0)::text AS total
@@ -906,7 +988,13 @@ export class PayrollService {
     }
 
     const gross = round2(base + allowances + bonuses + manualBonus);
-    const net = round2(gross - deductions - manualDeduction - advanceDeduction);
+    const net = round2(
+      gross -
+        deductions -
+        manualDeduction -
+        attendanceDeduction -
+        advanceDeduction,
+    );
     if (net < 0) {
       throw new BadRequestException('صافي الراتب لا يمكن أن يكون أقل من صفر');
     }
@@ -1132,7 +1220,8 @@ export class PayrollService {
   async getOverview(periodInput?: string) {
     const period = normalizePeriod(periodInput);
 
-    const [empRes, adjRes, advRes, payRes, periods] = await Promise.all([
+    const [empRes, adjRes, advRes, payRes, periods, attendance] =
+      await Promise.all([
       this.db.query<{
         id: number;
         employee_code: string | null;
@@ -1185,6 +1274,8 @@ export class PayrollService {
                 e.employee_code, e.department, p.period, p.base_salary::text,
                 p.allowances::text, p.bonuses::text, p.deductions::text,
                 p.advance_deduction::text, p.manual_bonus::text, p.manual_deduction::text,
+              p.attendance_deduction::text, p.work_days, p.daily_rate::text,
+              p.present_days, p.absent_days, p.paid_leave_days, p.unpaid_leave_days,
                 p.gross_salary::text, p.net_salary::text, p.status,
                 p.treasury_account_id, ta.name AS treasury_name, p.notes,
                 TO_CHAR(p.paid_at, 'YYYY-MM-DD"T"HH24:MI:SS') AS paid_at,
@@ -1196,7 +1287,12 @@ export class PayrollService {
         [period],
       ),
       this.listPeriods(),
+      this.attendance.getMonthlySummary(period),
     ]);
+
+    const attendanceByEmployee = new Map(
+      attendance.items.map((item) => [item.employeeId, item]),
+    );
 
     const adjMap = new Map<
       number,
@@ -1233,13 +1329,28 @@ export class PayrollService {
       const adj = adjMap.get(emp.id) ?? { bonus: 0, deduction: 0, count: 0 };
       const adv = advMap.get(emp.id) ?? { total: 0, count: 0 };
       const payroll = payrollByEmployee.get(emp.id) ?? null;
+      const attendanceItem = attendanceByEmployee.get(emp.id);
+      const attendanceDeduction = payroll
+        ? payroll.attendanceDeduction
+        : round2(attendanceItem?.deduction ?? 0);
       const availableForAdvances = Math.max(
         0,
-        round2(baseSalary + allowances + adj.bonus - adj.deduction),
+        round2(
+          baseSalary +
+            allowances +
+            adj.bonus -
+            adj.deduction -
+            attendanceDeduction,
+        ),
       );
       const suggestedAdvance = Math.min(adv.total, availableForAdvances);
       const suggestedNet = round2(
-        baseSalary + allowances + adj.bonus - adj.deduction - suggestedAdvance,
+        baseSalary +
+          allowances +
+          adj.bonus -
+          adj.deduction -
+          attendanceDeduction -
+          suggestedAdvance,
       );
 
       return {
@@ -1259,10 +1370,21 @@ export class PayrollService {
         advancesOutstanding: adv.total,
         advancesCount: adv.count,
         advanceDeduction: payroll ? payroll.advanceDeduction : suggestedAdvance,
+        attendanceDeduction,
+        workDays: payroll ? payroll.workDays : attendanceItem?.workDays ?? 0,
+        dailyRate: payroll ? payroll.dailyRate : attendanceItem?.dailyRate ?? 0,
+        presentDays: payroll ? payroll.presentDays : attendanceItem?.presentDays ?? 0,
+        absentDays: payroll ? payroll.absentDays : attendanceItem?.absentDays ?? 0,
+        paidLeaveDays: payroll
+          ? payroll.paidLeaveDays
+          : attendanceItem?.paidLeaveDays ?? 0,
+        unpaidLeaveDays: payroll
+          ? payroll.unpaidLeaveDays
+          : attendanceItem?.unpaidLeaveDays ?? 0,
         netSalary: payroll ? payroll.netSalary : suggestedNet,
         totalDeductions: payroll
           ? payroll.totalDeductions
-          : round2(adj.deduction + suggestedAdvance),
+          : round2(adj.deduction + attendanceDeduction + suggestedAdvance),
         payrollId: payroll?.id ?? null,
         payrollNumber: payroll?.payrollNumber ?? null,
         payrollStatus: payroll?.status ?? null,
@@ -1283,6 +1405,9 @@ export class PayrollService {
       totalBonuses: round2(withSalary.reduce((s, i) => s + i.bonuses, 0)),
       totalDeductions: round2(
         withSalary.reduce((s, i) => s + i.totalDeductions, 0),
+      ),
+      totalAttendanceDeduction: round2(
+        withSalary.reduce((s, i) => s + i.attendanceDeduction, 0),
       ),
       totalAdvancesOutstanding: round2(
         withSalary.reduce((s, i) => s + i.advancesOutstanding, 0),
@@ -1345,7 +1470,7 @@ export class PayrollService {
     const emp = empRes.rows[0];
     if (!emp) throw new NotFoundException('الموظف غير موجود');
 
-    const [adjRes, advRes, payRes] = await Promise.all([
+    const [adjRes, advRes, payRes, attendanceRes] = await Promise.all([
       this.db.query<AdjustmentRow>(
         `SELECT a.id, a.adjustment_number, a.employee_id, e.full_name AS employee_name,
                 e.employee_code, e.department, a.kind, a.category, a.title, a.amount::text,
@@ -1388,6 +1513,8 @@ export class PayrollService {
                 e.employee_code, e.department, p.period, p.base_salary::text,
                 p.allowances::text, p.bonuses::text, p.deductions::text,
                 p.advance_deduction::text, p.manual_bonus::text, p.manual_deduction::text,
+              p.attendance_deduction::text, p.work_days, p.daily_rate::text,
+              p.present_days, p.absent_days, p.paid_leave_days, p.unpaid_leave_days,
                 p.gross_salary::text, p.net_salary::text, p.status,
                 p.treasury_account_id, ta.name AS treasury_name, p.notes,
                 TO_CHAR(p.paid_at, 'YYYY-MM-DD"T"HH24:MI:SS') AS paid_at,
@@ -1400,6 +1527,7 @@ export class PayrollService {
          LIMIT 60`,
         [employeeId],
       ),
+      this.attendance.getMonthlySummary(period, [employeeId]),
     ]);
 
     const adjustments = adjRes.rows.map((r) => this.mapAdjustment(r));
@@ -1435,6 +1563,10 @@ export class PayrollService {
     );
     const currentPayroll = payrolls.find((p) => p.period === period) ?? null;
     const latestPaid = payrolls.find((p) => p.status === 'paid') ?? null;
+    const attendanceItem = attendanceRes.items[0] ?? null;
+    const attendanceDeduction = currentPayroll
+      ? currentPayroll.attendanceDeduction
+      : round2(attendanceItem?.deduction ?? 0);
 
     const summary = {
       baseSalary: round2(toNum(emp.base_salary)),
@@ -1442,6 +1574,23 @@ export class PayrollService {
       bonuses,
       deductions,
       advancesOutstanding,
+      attendanceDeduction,
+      workDays: currentPayroll ? currentPayroll.workDays : attendanceItem?.workDays ?? 0,
+      dailyRate: currentPayroll
+        ? currentPayroll.dailyRate
+        : attendanceItem?.dailyRate ?? 0,
+      presentDays: currentPayroll
+        ? currentPayroll.presentDays
+        : attendanceItem?.presentDays ?? 0,
+      absentDays: currentPayroll
+        ? currentPayroll.absentDays
+        : attendanceItem?.absentDays ?? 0,
+      paidLeaveDays: currentPayroll
+        ? currentPayroll.paidLeaveDays
+        : attendanceItem?.paidLeaveDays ?? 0,
+      unpaidLeaveDays: currentPayroll
+        ? currentPayroll.unpaidLeaveDays
+        : attendanceItem?.unpaidLeaveDays ?? 0,
       totalPaidLifetime: round2(
         payrolls
           .filter((p) => p.status === 'paid')
@@ -1454,7 +1603,8 @@ export class PayrollService {
             round2(toNum(emp.base_salary)) +
               round2(toNum(emp.salary_allowances)) +
               bonuses -
-              deductions,
+              deductions -
+              attendanceDeduction,
           ),
     };
 
@@ -1480,6 +1630,7 @@ export class PayrollService {
       payrolls,
       currentPayroll,
       latestPaid,
+      attendance: attendanceItem,
     };
   }
 

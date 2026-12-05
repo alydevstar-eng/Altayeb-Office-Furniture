@@ -53,6 +53,7 @@ const LINE_LABELS: Record<string, string> = {
   penalty: "جزاء",
   advance: "خصم سلف",
   allowance: "بدل",
+  absence: "خصم غياب",
 };
 
 function money(value: number | null | undefined) {
@@ -501,6 +502,7 @@ export default function PayrollRunsPage() {
                 "البدلات",
                 "المكافآت",
                 "الخصومات",
+                "خصم الغياب",
                 "خصم السلف",
                 "الصافي",
                 "الحالة",
@@ -514,6 +516,7 @@ export default function PayrollRunsPage() {
                 i.allowances,
                 i.bonuses,
                 i.deductions,
+                i.attendanceDeduction,
                 i.advanceDeduction,
                 i.netSalary,
                 STATUS_LABELS[i.status]?.label || i.status,
@@ -539,6 +542,7 @@ export default function PayrollRunsPage() {
                 <th className="p-3">الأساسي + البدلات</th>
                 <th className="p-3">المكافآت</th>
                 <th className="p-3">الخصومات</th>
+                <th className="p-3">خصم الغياب</th>
                 <th className="p-3">خصم السلف</th>
                 <th className="p-3">الصافي</th>
                 <th className="p-3">الحالة</th>
@@ -548,7 +552,7 @@ export default function PayrollRunsPage() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {items.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-slate-400">
+                  <td colSpan={10} className="p-8 text-center text-slate-400">
                     لا يوجد مسير رواتب لهذه الفترة. اضغط «توليد / تحديث المسير».
                   </td>
                 </tr>
@@ -577,6 +581,14 @@ export default function PayrollRunsPage() {
                     </td>
                     <td className="p-3 text-emerald-600">{money(p.bonuses)}</td>
                     <td className="p-3 text-rose-600">{money(p.deductions)}</td>
+                    <td className="p-3 text-rose-600">
+                      {money(p.attendanceDeduction)}
+                      {p.absentDays + p.unpaidLeaveDays > 0 && (
+                        <div className="text-[10px] text-slate-400">
+                          {p.absentDays + p.unpaidLeaveDays} يوم
+                        </div>
+                      )}
+                    </td>
                     <td className="p-3 text-amber-600">{money(p.advanceDeduction)}</td>
                     <td className="p-3 font-black text-indigo-600 dark:text-indigo-400">
                       {money(p.netSalary)}
@@ -719,6 +731,14 @@ export default function PayrollRunsPage() {
                   <DetailRow label="البدلات" value={detail.allowances} />
                   <DetailRow label="المكافآت" value={detail.bonuses} />
                   <DetailRow label="الجزاءات/الخصومات" value={detail.deductions} />
+                  <DetailRow
+                    label="خصم الغياب/الإجازات بدون أجر"
+                    value={detail.attendanceDeduction}
+                  />
+                  <DetailRow
+                    label="أيام الحضور / الغياب / بدون أجر"
+                    value={`${detail.presentDays} / ${detail.absentDays} / ${detail.unpaidLeaveDays}`}
+                  />
                   <DetailRow label="خصم السلف" value={detail.advanceDeduction} />
                   <DetailRow
                     label="إجمالي قبل الخصم"
@@ -886,6 +906,7 @@ export default function PayrollRunsPage() {
                   <strong>
                     {money(
                       editTarget.adjustmentDeductions +
+                        editTarget.attendanceDeduction +
                         Number(editDeduction || 0) +
                         Number(editAdvance || 0),
                     )}{" "}
@@ -901,6 +922,7 @@ export default function PayrollRunsPage() {
                         editTarget.adjustmentBonuses +
                         Number(editBonus || 0) -
                         editTarget.adjustmentDeductions -
+                        editTarget.attendanceDeduction -
                         Number(editDeduction || 0) -
                         Number(editAdvance || 0),
                     )}{" "}

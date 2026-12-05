@@ -117,8 +117,32 @@ export default function HrHubPage() {
       icon: "🧮",
       badge: "شخصي",
     },
+    {
+      href: "/hr/my-attendance",
+      title: "حضوري وإجازاتي",
+      description:
+        "متابعة سجل الحضور الشهري وطلب الإجازات ومتابعة حالة اعتمادها",
+      icon: "🗓️",
+      badge: "شخصي",
+    },
     ...(isHrOrGm
       ? [
+          {
+            href: "/hr/attendance",
+            title: "الحضور والغياب والإجازات الأسبوعية",
+            description:
+              "تسجيل حضور وغياب الموظفين وضبط أيام العمل والإجازات الأسبوعية للشركة",
+            icon: "🗓️",
+            badge: "حضور",
+          },
+          {
+            href: "/hr/leaves",
+            title: "طلبات الإجازات والاعتماد",
+            description:
+              "اعتماد أو رفض طلبات الإجازات المدفوعة وبدون الأجر ومتابعة أرصدتها",
+            icon: "🌴",
+            badge: "إجازات",
+          },
           {
             href: "/hr/payroll",
             title: "المركز المالي للموظفين",

@@ -126,6 +126,8 @@ function buildNav(employee: Employee): NavNode[] {
       children: [
         { href: "/hr/employees",   label: "الموظفين",              icon: "🧑‍💼" },
         ...(isHR || isGM ? [
+          { href: "/hr/attendance",         label: "الحضور والغياب",        icon: "🗓️" },
+          { href: "/hr/leaves",             label: "طلبات الإجازات",        icon: "🌴" },
           { href: "/hr/payroll",            label: "المركز المالي للموظفين", icon: "💰" },
           { href: "/hr/payroll/adjustments", label: "الجزاءات والخصومات",    icon: "⚖️" },
           { href: "/hr/payroll/payrolls",    label: "مسير الرواتب",          icon: "🧾" },

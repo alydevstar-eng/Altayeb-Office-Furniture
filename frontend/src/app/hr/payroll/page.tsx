@@ -22,6 +22,7 @@ interface OverviewSummary {
   totalAllowances: number;
   totalBonuses: number;
   totalDeductions: number;
+  totalAttendanceDeduction: number;
   totalAdvancesOutstanding: number;
   totalNet: number;
   totalPaid: number;
@@ -146,6 +147,10 @@ export default function PayrollCenterPage() {
       totalAllowances: withSalary.reduce((s, i) => s + i.allowances, 0),
       totalBonuses: withSalary.reduce((s, i) => s + i.bonuses, 0),
       totalDeductions: withSalary.reduce((s, i) => s + i.totalDeductions, 0),
+      totalAttendanceDeduction: withSalary.reduce(
+        (s, i) => s + i.attendanceDeduction,
+        0,
+      ),
       totalAdvancesOutstanding: withSalary.reduce(
         (s, i) => s + i.advancesOutstanding,
         0,
@@ -245,6 +250,12 @@ export default function PayrollCenterPage() {
               </div>
             </div>
             <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4">
+              <div className="text-[11px] text-slate-500">خصم الغياب والإجازات</div>
+              <div className="text-xl font-black mt-1 text-rose-600 dark:text-rose-400">
+                {money(visibleSummary?.totalAttendanceDeduction)}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4">
               <div className="text-[11px] text-slate-500">متبقي السلفيات</div>
               <div className="text-xl font-black mt-1 text-amber-600 dark:text-amber-400">
                 {money(visibleSummary?.totalAdvancesOutstanding)}
@@ -299,6 +310,7 @@ export default function PayrollCenterPage() {
                     "البدلات",
                     "المكافآت",
                     "الخصومات",
+                    "خصم الغياب",
                     "خصم السلف",
                     "الصافي",
                     "السلف المتبقية",
@@ -312,6 +324,7 @@ export default function PayrollCenterPage() {
                     i.allowances,
                     i.bonuses,
                     i.totalDeductions,
+                    i.attendanceDeduction,
                     i.advanceDeduction,
                     i.netSalary,
                     i.advancesOutstanding,
@@ -336,8 +349,9 @@ export default function PayrollCenterPage() {
                   <th className="p-3">البدلات</th>
                   <th className="p-3">المكافآت</th>
                   <th className="p-3">الجزاءات/الخصومات</th>
+                  <th className="p-3">خصم الغياب</th>
                   <th className="p-3">السلف المتبقية</th>
-                  <th className="p-3">خصم الشهر</th>
+                  <th className="p-3">خصم السلف</th>
                   <th className="p-3">الصافي</th>
                   <th className="p-3">المسير</th>
                   <th className="no-print p-3">كشف</th>
@@ -346,7 +360,7 @@ export default function PayrollCenterPage() {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="p-8 text-center text-slate-400">
+                    <td colSpan={11} className="p-8 text-center text-slate-400">
                       لا يوجد موظفون مطابقون
                     </td>
                   </tr>
@@ -370,7 +384,15 @@ export default function PayrollCenterPage() {
                       <td className="p-3 font-bold">{money(i.baseSalary)}</td>
                       <td className="p-3">{money(i.allowances)}</td>
                       <td className="p-3 text-emerald-600">{money(i.bonuses)}</td>
-                      <td className="p-3 text-rose-600">{money(i.totalDeductions)}</td>
+                      <td className="p-3 text-rose-600">{money(i.deductions)}</td>
+                      <td className="p-3 text-rose-600">
+                        {money(i.attendanceDeduction)}
+                        {i.absentDays + i.unpaidLeaveDays > 0 && (
+                          <div className="text-[10px] text-slate-400">
+                            {i.absentDays + i.unpaidLeaveDays} يوم
+                          </div>
+                        )}
+                      </td>
                       <td className="p-3 text-amber-600">
                         {money(i.advancesOutstanding)}
                         {i.advancesCount > 0 && (
