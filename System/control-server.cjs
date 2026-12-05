@@ -624,10 +624,49 @@ function isDockerReady() {
   }
 }
 
-async function ensureWhatsAppDocker(forceRecreate = false) {
+async function runComposeStack(composeFile, label, { envFile, profile, forceRecreate = false } = {}) {
+  if (!fs.existsSync(composeFile)) return false;
+  const args = ['compose', '-f', composeFile];
+  if (envFile && fs.existsSync(envFile)) args.push('--env-file', envFile);
+  if (profile) args.push('--profile', profile);
+  args.push('up', '-d', '--remove-orphans');
+  if (forceRecreate) args.push('--force-recreate');
+  addStatus(`Docker: ${forceRecreate ? 'restarting' : 'starting'} ${label}...`, 'info');
+  return await new Promise(resolve => {
+    const child = spawn('docker', args, {
+      cwd: ROOT_DIR,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    // Drain child output so long image pulls cannot fill the pipe and deadlock.
+    let stderrTail = '';
+    if (child.stdout) child.stdout.resume();
+    if (child.stderr) {
+      child.stderr.on('data', chunk => {
+        stderrTail = (stderrTail + chunk.toString('utf8')).slice(-4000);
+      });
+    }
+    child.once('close', code => {
+      if (code === 0) {
+        addStatus(`Docker: ${label} is running.`, 'info');
+      } else {
+        const detail = stderrTail.trim().split(/\r?\n/).slice(-3).join(' | ');
+        addStatus(`Docker: ${label} compose up exited with code ${code}${detail ? `: ${detail}` : ''}`, 'warn');
+      }
+      resolve(code === 0);
+    });
+    child.once('error', err => {
+      addStatus(`Docker: failed to run ${label} compose: ${err.message}`, 'warn');
+      resolve(false);
+    });
+  });
+}
+
+async function ensureDockerStacks(forceRecreate = false) {
   if (dockerStarting) return;
-  const composeFile = path.join(ROOT_DIR, 'docker-compose.whatsapp.yml');
-  if (!fs.existsSync(composeFile)) return;
+  const whatsappCompose = path.join(ROOT_DIR, 'docker-compose.whatsapp.yml');
+  const jitsiCompose = path.join(ROOT_DIR, 'docker-compose.jitsi.yml');
+  if (!fs.existsSync(whatsappCompose) && !fs.existsSync(jitsiCompose)) return;
   dockerStarting = true;
   try {
     if (!isDockerReady()) {
@@ -651,30 +690,22 @@ async function ensureWhatsAppDocker(forceRecreate = false) {
       }
     }
     if (!isDockerReady()) {
-      addStatus('Docker: daemon did not become ready in time; WhatsApp containers were not started.', 'warn');
+      addStatus('Docker: daemon did not become ready in time; containers were not started.', 'warn');
       return;
     }
-    const args = ['compose', '-f', composeFile, 'up', '-d'];
-    if (forceRecreate) args.push('--force-recreate');
-    addStatus(`Docker: ${forceRecreate ? 'restarting' : 'starting'} WhatsApp stack (Redis + WAHA + Chatwoot)...`, 'info');
-    await new Promise(resolve => {
-      const child = spawn('docker', args, {
-        cwd: ROOT_DIR,
-        windowsHide: true,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-      child.once('close', code => {
-        if (code === 0) {
-          addStatus('Docker: WhatsApp stack is running (WAHA: 3005, Chatwoot: 3006, Redis: 6379).', 'info');
-        } else {
-          addStatus(`Docker: compose up exited with code ${code}.`, 'warn');
-        }
-        resolve();
-      });
-      child.once('error', err => {
-        addStatus(`Docker: failed to run compose: ${err.message}`, 'warn');
-        resolve();
-      });
+
+    await runComposeStack(whatsappCompose, 'WhatsApp stack (Redis + WAHA + Chatwoot)', { forceRecreate });
+
+    const jitsiEnvFile = path.join(ROOT_DIR, 'docker', 'jitsi', '.env');
+    const jitsiEnvExample = path.join(ROOT_DIR, 'docker', 'jitsi', '.env.example');
+    if (!fs.existsSync(jitsiEnvFile) && fs.existsSync(jitsiEnvExample)) {
+      try { fs.copyFileSync(jitsiEnvExample, jitsiEnvFile); } catch {}
+    }
+    const jitsiRecording = ['1', 'true', 'yes'].includes(String(process.env.ALTAYEB_JITSI_RECORDING || '').toLowerCase());
+    await runComposeStack(jitsiCompose, 'Jitsi Meet stack', {
+      envFile: jitsiEnvFile,
+      profile: jitsiRecording ? 'recording' : undefined,
+      forceRecreate,
     });
   } finally {
     dockerStarting = false;
@@ -719,9 +750,9 @@ async function startAll() {
   if (state.running) return { ok: true, message: 'النظام قيد التشغيل بالفعل.' };
   state.running = true;
   state.startedAt = Date.now();
-  addStatus('Starting Altayeb services (Backend + Frontend + Docker WhatsApp).', 'info');
-  // Start Docker WhatsApp stack + Backend + Frontend independently.
-  void ensureWhatsAppDocker();
+  addStatus('Starting Altayeb services (Backend + Frontend + Docker stacks).', 'info');
+  // Start Docker stacks (WhatsApp + Jitsi) + Backend + Frontend independently.
+  void ensureDockerStacks();
   void startService('backend');
   void startService('frontend');
   return { ok: true, message: 'تم إرسال أوامر التشغيل. ستظهر حالة كل خدمة فور تحديث الفحص.' };
@@ -777,8 +808,8 @@ async function restartAll() {
 async function restartService(target) {
   if (target === 'docker') {
     addStatus('Docker: manual restart requested.', 'warn');
-    void ensureWhatsAppDocker(true);
-    return { ok: true, message: 'تم إرسال أمر إعادة تشغيل حاويات Docker (WAHA + Redis + Chatwoot).' };
+    void ensureDockerStacks(true);
+    return { ok: true, message: 'تم إرسال أمر إعادة تشغيل حاويات Docker (WAHA + Redis + Chatwoot + Jitsi).' };
   }
   const key = target === 'be' ? 'backend' : target === 'fe' ? 'frontend' : null;
   if (!key) return { ok: false, status: 400, message: 'قيمة target غير صحيحة.' };
